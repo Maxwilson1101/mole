@@ -1,52 +1,90 @@
 # Research Artifact Layout
 
-This directory organizes exploratory drafts, verifiable run artifacts, and pruned experience into three layers.
+This directory organizes verifiable experiment outputs and curated knowledge into two layers: `runs/` (immutable evidence) and `memory/` (synthesized wiki knowledge).
 
 ## Directory Structure
 
-- `draft/`: Stores exploratory notes, literature excerpts, and unverified hypotheses awaiting verification.
-- `runs/<run_id>/`: Stores immutable, fixed-structure verification run outputs from Docker empirical testbeds and formal verification tools.
-- `memory/`: Stores pruned, high-signal engineering lessons and verified protocol insights curated from `runs/`.
+```text
+research/
+├── README.md
+├── runs/
+│   ├── index.md              # Curated ledger: Key Runs vs. Superseded / Low-Signal Runs
+│   └── <run_id>/             # Immutable once completed
+│       ├── summary.md        # Concise overview (frontmatter + outcome + [[wikilinks]] + deep-dive map)
+│       ├── scenario.sh | run.sh
+│       ├── artifacts/        # Machine-owned durable outputs
+│       └── work/             # Ephemeral scratch space (gitignored)
+└── memory/
+    ├── index.md              # Map of content (verified insights + concise Open Questions)
+    ├── protocol/             # Atomic verified protocol mechanism and flaw notes
+    └── engineering/          # Atomic verified testbed, agent, and tooling notes
+```
 
-## Fixed Run Envelope (`runs/<run_id>/`)
+## Run Envelope (`runs/<run_id>/`)
 
-Every verification run MUST write to a dedicated directory under `research/runs/<run_id>/` using the following layout:
+Every verification run writes to its own directory under `research/runs/<run_id>/`:
 
-- `scenario.sh` or `run.sh`: MUST reside inside `runs/<run_id>/` as the self-contained runnable entrypoint (`scenario.sh` for `docker_testbed`, `run.sh` for `tlc`, `lean4`, and `foundry`), keeping `scripts/` strictly reserved for reusable infrastructure.
-- `meta.json`: MUST contain minimal machine-readable metadata (`schema_version`, `run_id`, `tool_kind`, `draft_ref`, `project_name`, `git_sha`, `params`, `started_at`, `finished_at`, `duration_sec`, `status`, `exit_code`) and SHOULD record `upstream_run_refs` when lifting findings across tiers.
-- `summary.md`: MUST record a concise Markdown report covering the claim, pinned `vendor/` citations, observed outcome, key metrics, error hints (if any), and relative links to files in `artifacts/`.
-- `artifacts/`: MUST store durable outputs organized by `tool_kind`.
-- `work/`: Ephemeral scratch space (gitignored) for validator databases, Foundry compilation caches, TLC `-metadir` state files (`work/tlc-meta/`), and per-run Lean `.olean` outputs (`work/olean/`).
+- `summary.md`: The progressive-disclosure interface for humans and agents. Agents read `summary.md` first and open files under `artifacts/` only when implementation or trace details are needed.
+  - Starts with minimal, objective YAML frontmatter containing exactly four fields:
+    ```yaml
+    ---
+    id: <run_id>
+    kind: docker_testbed | tlc | lean4 | foundry
+    date: YYYY-MM-DD
+    tags: [tag-1, tag-2]
+    ---
+    ```
+  - Do NOT add self-rating fields (`status`, `signal`) to `summary.md`. Relevance curation (marking a run as key, superseded, or low-signal) lives exclusively in `research/runs/index.md`, keeping completed run directories immutable.
+  - Runner scripts MUST NOT overwrite an existing `summary.md`; they write machine outputs strictly under `artifacts/` and may only scaffold `summary.md` when absent.
+- `scenario.sh` or `run.sh`: Self-contained runnable entrypoint (`scenario.sh` for `docker_testbed`, `run.sh` for `tlc`, `lean4`, and `foundry`), keeping `scripts/` strictly reserved for reusable infrastructure.
+- `artifacts/`: Durable machine-generated outputs organized by `kind` (no root `meta.json`).
+- `work/`: Ephemeral scratch space (gitignored) for validator databases, Foundry caches, TLC `-metadir` state files (`work/tlc-meta/`), and per-run Lean `.olean` outputs (`work/olean/`).
 
-## Artifact Layout by Tool Kind
+## Path-Anchored Wikilinks
 
-For `tool_kind: "docker_testbed"`, `artifacts/` MUST use these standard paths:
+Cross-references inside `research/` use path-anchored `[[wikilinks]]` relative to `research/` so both Obsidian and CLI agents resolve targets deterministically without searching:
 
+- `[[runs/<run_id>]]` resolves to `research/runs/<run_id>/summary.md`
+- `[[memory/protocol/<slug>]]` resolves to `research/memory/protocol/<slug>.md`
+- `[[memory/engineering/<slug>]]` resolves to `research/memory/engineering/<slug>.md`
+- `[[runs/index]]` and `[[memory/index]]` resolve to `research/runs/index.md` and `research/memory/index.md`
+
+Links to source files outside `research/` (`vendor/`, `formal/`, `scripts/`) or local run files (`./artifacts/...`) use standard relative Markdown links with line anchors where applicable.
+
+## Artifact Layout by Kind
+
+For `kind: docker_testbed`, `artifacts/` uses these paths:
+
+- `artifacts/runtime.json`: Machine runtime metadata (`schema_version`, `run_id`, `kind`, `project_name`, `git_sha`, `params`, `started_at`, `finished_at`, `duration_sec`, `status`, `exit_code`).
 - `artifacts/endpoints.json`: Dynamically allocated host loopback RPC/REST/gRPC endpoints for the isolated Compose project.
 - `artifacts/addresses/`: Deployed contract and chain metadata (`eth.json`, `cosmos.json`).
 - `artifacts/configs/`: Generated Hyperlane v4 Validator and Relayer JSON configs.
 - `artifacts/signatures/`: Validator checkpoint signature files collected during the run.
 - `artifacts/trace.json`: Structured execution trace validated by `scripts/capture_trace.py --validate`.
-- `artifacts/logs/`: Plain-text per-service container logs exported via `docker compose logs --no-color` (gitignored; kept locally on disk for inspection and pruning).
+- `artifacts/logs/`: Plain-text per-service container logs exported via `docker compose logs --no-color` (gitignored).
 
-For `tool_kind: "lean4"`, `artifacts/` MUST use these standard paths (produced and audited by `scripts/run_lean.sh --run-id <run_id>`):
+For `kind: lean4`, `artifacts/` uses these paths (produced and audited by `scripts/run_lean.sh --run-id <run_id>`):
 
-- `artifacts/spec/`: Self-contained Lean source files (`RunSpec.lean` entry module plus any optional helper modules under `artifacts/spec/`) importing shared `MoleCore` from `formal/lean/core/`.
-- `artifacts/source_map.json`: Maps modeled definitions and theorems to pinned `vendor/` file paths and line ranges (and upstream `docker_testbed` `run_id` when applicable).
-- `artifacts/axiom_audit.json`: Machine-generated `checkmole` report recording kernel replay result, exact transitive axioms for every theorem and witness, and SHA-256 hashes of `lean-toolchain`, `lake-manifest.json`, `MoleCore`, `checkmole`, and `artifacts/spec/`.
-- `artifacts/witness.json`: Machine-readable verification summary (`status`, `reason`, `entry_module`, `theorems`, `witnesses`, `witness_coupled`, `source_map_valid`).
+- `artifacts/spec/`: Self-contained Lean source files (`RunSpec.lean` plus optional helpers) importing shared `MoleCore` from `formal/lean/core/`.
+- `artifacts/source_map.json`: Maps modeled definitions and theorems to pinned `vendor/` file paths and line ranges.
+- `artifacts/axiom_audit.json`: Machine-generated `checkmole` report recording kernel replay, transitive axioms, and SHA-256 provenance hashes.
+- `artifacts/witness.json`: Machine-readable verification and runtime summary (`run_id`, `kind`, `status`, `reason`, `entry_module`, `theorems`, `witnesses`, `source_map_valid`, `git_sha`, `params`, `started_at`, `finished_at`, `duration_sec`, `exit_code`).
 - `artifacts/output.log`: Raw `lean` build and `checkmole` output.
 
-For `tool_kind: "tlc"`, `artifacts/` MUST use these standard paths (produced and audited by `scripts/run_tla.sh` using `formal/tla/tla2tools.jar` and `formal/tla/CommunityModules-deps.jar`):
+For `kind: tlc`, `artifacts/` uses these paths (produced and audited by `scripts/run_tla.sh`):
 
-- `artifacts/spec/`: Frozen `.tla` specification module(s), `.cfg` model file(s), optional `mutation.cfg` (non-vacuity sabotage config), and optional `TraceSpec.tla` / `TraceSpec.cfg` (non-deterministic Docker trace validation).
-- `artifacts/source_map.json`: Maps modeled state variables, actions, and invariants to pinned `vendor/` file paths and line ranges (and upstream `docker_testbed` `run_id` when applicable).
-- `artifacts/output.log`: Raw SANY (`tla2sany.SANY`) and TLC (`tlc2.TLC`) output, including state counts, diameter, simulation stats, and action coverage statistics.
-- `artifacts/witness.json`: Machine-readable verification summary (`status`, `reason`, `claim_type`, `tlc_mode`, `tlc_exit_code`, `states_generated`, `distinct_states`, `diameter`, `zero_coverage_actions`, `mutation_check_passed`, `violated_property`, `counterexample_file`, `source_map_valid`).
-- `artifacts/counterexample.json`: Structured counterexample trace produced by TLC `-dumpTrace json` (MUST be present whenever `tlc_exit_code` is `11`, `12`, or `13`).
+- `artifacts/spec/`: Frozen `.tla` specification module(s), `.cfg` model file(s), optional `mutation.cfg`, and optional `TraceSpec.tla` / `TraceSpec.cfg`.
+- `artifacts/source_map.json`: Maps modeled state variables, actions, and invariants to pinned `vendor/` file paths and line ranges.
+- `artifacts/output.log`: Raw SANY and TLC output including state counts, diameter, and action coverage.
+- `artifacts/witness.json`: Machine-readable verification and runtime summary (`run_id`, `kind`, `status`, `reason`, `claim_type`, `tlc_mode`, `tlc_exit_code`, state counts, action coverage, mutation result, `violated_property`, `counterexample_file`, `source_map_valid`, `git_sha`, `params`, `started_at`, `finished_at`, `duration_sec`, `exit_code`).
+- `artifacts/counterexample.json`: Structured counterexample trace from TLC `-dumpTrace json` (present whenever `tlc_exit_code` is `11`, `12`, or `13`).
 
-For `tool_kind: "foundry"`, `artifacts/` SHOULD contain:
+For `kind: foundry`, `artifacts/` should contain `artifacts/spec/`, `artifacts/output.log`, and `artifacts/witness.json`.
 
-- `artifacts/spec/`: Exact Solidity test contract or invariant suite verified.
-- `artifacts/output.log`: Raw `forge test` output.
-- `artifacts/witness.json`: Structured counterexample call sequence or fuzzing statistics.
+## Mechanical Validation
+
+Validate frontmatter, `[[wikilinks]]`, and `research/runs/index.md` coverage with:
+
+```bash
+uv run scripts/lint_research.py
+```

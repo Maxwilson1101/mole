@@ -4,22 +4,22 @@
 
 The original architecture defined a rigid, two-stage GAN-style pipeline: a lockstep Red/Blue/Middleman loop in Stage 1 (TLA+/TLC plus Docker) followed by deferred promotion to Lean 4 / Veil in Stage 2. In practice, that design creates three structural problems when running frontier models inside the Antigravity CLI (`agy`):
 
-- Rigid upfront choreography and heavy guardrails restrict strong agents from exploring freely, following unexpected empirical leads, or deepening an attack or defense line asymmetrically.
-- Separating hypothesis generation from verification or deferring formal confirmation to a later stage encourages unverified speculation ("AI slop") to accumulate without collapsing into deterministic evidence.
-- Over-emphasizing abstract formal verification while treating Docker execution as a secondary afterthought undervalues the primary engineering insights gained by writing real attack/defense code against pinned Hyperlane contracts and agents and inspecting live execution traces.
+- Rigid upfront choreography and heavy rule guardrails restrict strong agents from exploring freely, following unexpected empirical leads, or deepening an attack or defense line asymmetrically.
+- Introducing mandatory staging layers (such as a separate unverified `draft/` buffer) adds bureaucracy without solving quality: empirical Lean 4 and TLC runs showed that once deterministic verification tools are clearly exposed via crisp tool descriptions, frontier models already decide on their own when to invoke Docker, TLA+/TLC, or Lean 4 directly.
+- Premature automation before the human-driven research loop stabilizes locks in awkward schemas (such as duplicated `meta.json` alongside `summary.md` and `artifacts/witness.json`).
 
-This proposal replaces the rigid two-stage model with a **wide-in, strict-out** architecture tailored to `agy` CLI: allow low-friction exploration with a hypothesis buffer, verify claims independently through real code/traces and formal tools, and place the anti-slop center of gravity on **artifact pruning and memory consolidation**.
+This architecture adopts a **human-in-the-loop, skill-as-tool, two-layer research** model tailored to `agy` CLI: keep the human researcher as the primary driver of exploration and curation, expose deterministic verification engines as modular `.agents/skills/` (ready for later `run_workflow` automation without prompt duplication), and place the anti-slop center of gravity on **deterministic verification gates plus retrospective curation** in `research/runs/index.md` and `research/memory/`.
 
 ---
 
 ## 2. Core Architectural Principles
 
-- **Trust Strong Agents to Explore**: The system MUST NOT suffocate exploration with rigid turn-by-turn Red/Blue templates or heavy upfront restrictions. Agents MAY pursue offensive analysis, defensive architecture, literature review, cryptographic assumption checks, or direct Docker coding in any productive sequence.
-- **Allow a Hypothesis Buffer, Verify Independently**: Exploratory agents MAY record tentative hypotheses and drafts freely in `research/draft/`. One or more independent verification agents MUST evaluate buffered claims using deterministic tools so only confirmed parts become durable experience.
-- **Dual-Track Deterministic Evidence (Empirical + Formal)**: Verification MUST NOT rely solely on paper cryptographic reasoning or formal models. Writing executable code in the Docker testbed and collecting live execution traces against pinned `hyperlane-monorepo` and `hyperlane-cosmos` code is a first-class source of deterministic evidence and engineering experience, complemented by formal tools (Foundry invariants/fuzzing, TLA+/TLC, Lean 4 / Veil) whenever a claim requires state-space or unbounded proof.
-- **Center of Gravity on Artifact Pruning ("Dreaming")**: Instead of relying on mechanical single-metric hill-climbing ratchets that misclassify impossibility boundaries as failures, the system eliminates slop through periodic **artifact pruning and consolidation**. A dedicated curator subagent distills verified runs and review feedback into compact, high-signal experience files while discarding noise and unverified speculation.
-- **Epistemic Compounding via Selective Memory Injection**: Memory MUST NOT function merely as a passive status log or duplicate-attack filter. Its primary purpose is to let the persistent Main Session selectively inject curated experience into Red-oriented and Blue-oriented subagents so both sides deepen their understanding of root protocol flaws, cryptographic assumptions, literature connections, and real testbed behavior—while also protecting the Main Session against `/compact` context loss.
-- **Decoupled Brain, Memory, and Sandbox**: Following decoupled agent-system design, the Main Session and `run_workflow` scripts act as the orchestration plane, `research/{draft,runs,memory}` acts as durable file-backed state, and the Docker testbed acts as a stateless, isolated, disposable execution sandbox.
+- **Human-in-the-Loop First, Automation Later**: The human researcher steers research priorities, reviews empirical/formal evidence, and triggers curation. Automation via `run_workflow` is deferred until the manual research loop is proven clean, while every skill and artifact contract is already compatible with `run_workflow` child agents (`type_name="self"`).
+- **Skills as Tools, Rules as Pure Guardrails**: Verification engines (`docker-testbed`, `tla-verify`, `lean4-verify`) and curation (`research-curate`) live in `.agents/skills/` with crisp tool-like descriptions so models autonomously select the right tool on demand. `.agents/rules/` stays strictly reserved for universal, non-negotiable linting and safety guardrails (such as `shell-scripts.md`), avoiding behavioral micromanagement.
+- **Dual-Track Deterministic Evidence (Empirical + Formal)**: Writing executable scenarios in the isolated Docker testbed against pinned `hyperlane-monorepo` and `hyperlane-cosmos` code is a first-class source of ground truth, complemented by TLA+/TLC (bounded interleavings, minimal counterexamples, non-deterministic trace validation) and Lean 4 / `MoleCore` (unbounded validator-set laws and impossibility proofs).
+- **Two-Layer Progressive-Disclosure State (`research/{runs,memory}`)**: Eliminate redundant `draft/` and `meta.json` layers. Every completed run under `research/runs/<run_id>/` is immutable, pairing a concise `summary.md` overview (minimal objective YAML frontmatter + path-anchored `[[wikilinks]]` + deep-dive map) with machine-owned outputs inside `artifacts/`.
+- **Retrospective Curation Over Self-Rating**: Runs do not self-declare `status` or `signal` in `summary.md`. Relevance ranking (key runs vs. superseded or low-signal runs) lives exclusively in `research/runs/index.md`, while verified insights compound into atomic wiki notes under `research/memory/{protocol,engineering}/`, mechanically checked by `scripts/lint_research.py`.
+- **Decoupled Brain, Knowledge Base, and Sandbox**: The `agy` session (and later `run_workflow` scripts) acts as the orchestration plane, `research/{runs,memory}` acts as durable file-backed state, and the Docker testbed plus native TLC/Lean runners act as isolated, disposable verification sandboxes.
 
 ---
 
@@ -27,76 +27,80 @@ This proposal replaces the rigid two-stage model with a **wide-in, strict-out** 
 
 ```mermaid
 flowchart TD
-    Lead["Main Session (Persistent Research Lead)"] -->|"Inject selected memory slices"| Explore["Explorer Subagents (Offensive / Defensive / Literature / Coding)"]
-    Explore -->|"Write hypotheses and drafts"| Draft["research/draft/ (Hypothesis Buffer)"]
-    Lead -->|"Dispatch via run_workflow"| Verify["Independent Verifier Subagents (parallel / pipeline)"]
-    Draft --> Verify
-    Verify -->|"Write code and capture traces"| Docker["Docker Sandbox (Isolated -p mole-run_id, dynamic ports)"]
-    Verify -->|"Check specs and proofs"| Formal["Formal Tools (Foundry / TLC / Lean 4)"]
-    Docker --> Runs["research/runs/run_id/ (Fixed Envelope: meta.json, summary.md, artifacts/)"]
-    Formal --> Runs
-    Runs -->|"Periodic pruning and consolidation"| Curator["Curator / Pruner Subagent (Dreaming)"]
-    Curator -->|"Candidate experience updates"| Memory["research/memory/ (Pruned Protocol + Engineering Experience)"]
-    Memory -->|"Survive /compact and guide injection"| Lead
+    Human["Human Researcher + Main Session (agy CLI)"] -->|"Orient via index maps"| Maps["research/memory/index.md + research/runs/index.md"]
+    Human -->|"Activate on-demand via tool descriptions"| Skills[".agents/skills/ (docker-testbed / tla-verify / lean4-verify)"]
+    Skills -->|"Live containers + trace.json"| Docker["Docker Sandbox (Isolated -p mole-run_id, dynamic ports)"]
+    Skills -->|"SANY + TLC + anti-slop audit"| TLC["TLA+/TLC Runner (scripts/run_tla.sh)"]
+    Skills -->|"elan + checkmole kernel audit"| Lean["Lean 4 Runner (scripts/run_lean.sh)"]
+    Docker --> Runs["research/runs/run_id/ (Immutable: summary.md + artifacts/)"]
+    TLC --> Runs
+    Lean --> Runs
+    Runs -->|"Periodic curation (research-curate skill)"| Curate["Curation + scripts/lint_research.py"]
+    Curate -->|"Rank key vs. superseded runs"| RunsIndex["research/runs/index.md"]
+    Curate -->|"Distill atomic wiki notes"| Memory["research/memory/ (index.md + protocol/ + engineering/)"]
+    Memory -->|"Survive /compact and guide next inquiry"| Human
 ```
 
 ---
 
-## 4. Roles and Cognitive Objectives
+## 4. Agent Customization Architecture (`AGENTS.md`, `.agents/`)
 
-- **Main Session (Research Lead)**: Runs continuously as the central coordinator in `agy` CLI. Decides research focus, selects which slices of `research/memory/` to inject into each `run_workflow` invocation, approves memory consolidation updates, and uses `/compact` freely without losing verified context.
-- **Explorer Subagents (Offensive / Red Lens)**: Start from already-broken paradigms and verified empirical traces, extract underlying structural root causes, combine them with cryptographic assumptions and external literature (`search_web`), and formulate sharper hypotheses targeting core protocol flaws.
-- **Explorer Subagents (Defensive / Blue Lens)**: Design principled ISM compositions, confirmation policies, or protocol mitigations against verified flaws. When principled defenses inevitably collide with Safety, Liveness, or Accountability trade-offs, Blue exposes the protocol's core structural limits rather than patching symptoms.
-- **Independent Verifier Subagents**: Run inside `run_workflow` with isolated context windows so they do not inherit exploratory bias. Each verifier translates a draft claim into a self-contained run under `research/runs/<run_id>/`, executes real Docker scenarios or formal checkers, validates outputs, and records an objective Markdown `summary.md`.
-- **Curator / Pruner Subagent**: Periodically reviews accumulated runs in `research/runs/` and verifier critiques. It prunes unverified speculation, dead ends, and verbose logs, and consolidates verified findings into `research/memory/` across two complementary dimensions: **Verified Protocol Insights** (core flaws, root causes, cryptographic/finality boundaries) and **Engineering & Testbed Experience** (real Hyperlane agent quirks, contract wiring rules, trace capture recipes, and environment pitfalls).
+Workspace customizations enforce a clean separation of concerns aligned with `agy` progressive disclosure:
 
----
+- **`AGENTS.md` (Thin Map)**: A compact root pointer directing every session to [README.md](../../README.md), [research/memory/index.md](../../research/memory/index.md), [research/runs/index.md](../../research/runs/index.md), [research/README.md](../../research/README.md), and the read-only `vendor/` boundary.
+- **`.agents/rules/` (Pure Guardrails & Linters)**: Currently contains only [shell-scripts.md](../../.agents/rules/shell-scripts.md) for Bash safety and `shellcheck` enforcement. Tool-specific verification manuals and anti-slop redlines live inside their corresponding skills rather than being split across separate rule files.
+- **`.agents/skills/` (Capability & Tool Layer)**:
+  - `docker-testbed`: Empirical reproduction, live agent log capture, and trace generation on pinned Ethereum PoS and Cosmos PBFT containers.
+  - `tla-verify`: Bounded counterexample search, asynchronous interleaving/liveness checks, simulation, and non-deterministic Docker trace validation (`TraceSpec.tla`), including all TLC anti-slop redlines.
+  - `lean4-verify`: Unbounded quorum, finality, and impossibility proofs on `formal/lean/core/` (`MoleCore` + `Mathlib4`), including `checkmole` kernel and non-vacuity witness redlines.
+  - `research-curate`: Retrospective curation of `research/runs/index.md`, distillation of atomic notes into `research/memory/{protocol,engineering}/`, and mechanical validation via `scripts/lint_research.py`.
 
-## 5. Artifact and Memory Architecture (`research/{draft,runs,memory}`)
-
-The workspace MUST strictly separate reusable testbed infrastructure (`scripts/`, `docker/`, `docker-compose.yml`, read-only `vendor/` submodules) from research state under `research/` (specified in detail in [research/README.md](../../research/README.md)):
-
-- `research/draft/`: Unstructured or lightly structured exploration buffer holding hypotheses, attack/defense sketches, and literature notes awaiting independent verification.
-- `research/runs/<run_id>/`: Uniform, fixed-structure verification run directory across all tool kinds (`docker_testbed`, `foundry`, `tlc`, `lean4`). Each run MUST contain `meta.json` (machine metadata), Markdown `summary.md` (avoiding premature rigid JSON verdict schemas), the self-contained runnable entry (`scenario.sh` or `spec.*`), durable `artifacts/` (`trace.json`, `endpoints.json`, `addresses/`, `configs/`, `signatures/` for Docker runs), and gitignored ephemeral directories (`work/` and `artifacts/logs/`).
-- `research/memory/`: Pruned, high-density experience index (`index.md` and focused topic notes) curated from `research/runs/`. Every memory entry SHOULD cite the exact `research/runs/<run_id>/` evidence and pinned `vendor/` source lines that establish it.
+Because `run_workflow` child agents spawned with `type_name="self"` inherit the workspace's `<skills>` and `<user_rules>` automatically, future workflow scripts can dispatch focused research or verification tasks without duplicating tool instructions in workflow prompts.
 
 ---
 
-## 6. Execution Sandbox Architecture (Tier 1 Docker Testbed)
+## 5. Artifact and Memory Architecture (`research/{runs,memory}`)
 
-To let exploration and verification agents write code, run scenarios, and harvest traces with low friction and zero cross-run interference, the Docker layer enforces five invariants:
+The workspace strictly separates reusable infrastructure (`scripts/`, `docker/`, `docker-compose.yml`, `formal/`, read-only `vendor/` submodules) from research state under `research/` (specified in detail in [research/README.md](../../research/README.md)):
+
+- **`research/runs/`**:
+  - `runs/index.md`: Curated ledger separating **Key Runs** from **Superseded or Low-Signal Runs** so agents skip noise by default.
+  - `runs/<run_id>/`: Immutable verification envelope containing `summary.md` (4-field YAML frontmatter `id`, `kind`, `date`, `tags` + concise claim/metrics + path-anchored `[[wikilinks]]` + deep-dive table), self-contained `scenario.sh` or `run.sh`, machine-owned `artifacts/` (`runtime.json`/`endpoints.json`/`trace.json` for Docker; `witness.json`/`source_map.json`/`spec/`/`output.log` for TLC and Lean 4), and gitignored `work/`.
+- **`research/memory/`**:
+  - `memory/index.md`: Map of content listing all verified topic notes plus a concise trailing `Open Questions` section for unresolved cross-session directions.
+  - `memory/protocol/`: Atomic, verified protocol mechanism, flaw, and trade-off notes anchored by `[[runs/<run_id>]]` wikilinks and pinned `vendor/` source lines.
+  - `memory/engineering/`: Atomic, verified testbed, Hyperlane v4 agent, and formal-tooling lessons.
+- **Mechanical Linting (`scripts/lint_research.py`)**: Deterministically checks `summary.md` frontmatter schema, resolves every path-anchored `[[wikilink]]` inside `research/`, and verifies every run directory appears in `research/runs/index.md`.
+
+---
+
+## 6. Execution Sandbox Architecture (Docker Testbed + Native Formal Runners)
+
+To let agents run experiments with low friction and zero cross-run interference, the execution layer enforces five invariants:
 
 - **Project-Level Concurrency Isolation**: [docker-compose.yml](../../docker-compose.yml) omits hardcoded `container_name` and global network names, isolating every run via `docker compose -p mole-<run_id>`.
-- **Dynamic Loopback Host Ports**: Published host ports bind to `127.0.0.1:0:<container_port>` (resolved automatically into `artifacts/endpoints.json` via `docker compose port`), while container-internal endpoints (`http://eth-pos:8545`, `http://cosmos-pbft:26657`) remain fixed so Hyperlane agents require zero protocol modifications.
-- **Immutable Upstream Baselines**: `vendor/` submodules mount strictly read-only (`:ro`), container base images pin exact SHA-256 digests in [.env](../../.env), and `cosmos-pbft` runs as non-root `USER foundry` with live `hypd` logs streamed to stdout/stderr.
-- **Composable Profiles and Container Reuse**: Core chains (`eth-pos`, `cosmos-pbft`) start by default (or `eth-pos` alone via `--eth-only`), the 7 Hyperlane agents live under `profiles: ["agents"]` gated by `condition: service_healthy`, Foundry runs under `profiles: ["tools"]`, and scenario scripts execute `cast` and `hypd` inside running containers via `docker compose exec -T` via [lib.sh](../../scripts/lib.sh).
-- **Mandatory Run Identity**: [up.sh](../../scripts/up.sh) requires `--run-id <id>`, routing all artifacts into `research/runs/<run_id>/` and keeping temporary build caches and container logs out of Git history.
+- **Dynamic Loopback Host Ports**: Published host ports bind to `127.0.0.1:0:<container_port>` (resolved into `artifacts/endpoints.json` alongside runtime state in `artifacts/runtime.json`), while container-internal endpoints (`http://eth-pos:8545`, `http://cosmos-pbft:26657`) remain fixed so Hyperlane agents require zero protocol modifications.
+- **Immutable Upstream Baselines**: `vendor/` submodules mount strictly read-only (`:ro`), container base images pin exact SHA-256 digests in [.env](../../.env), and `cosmos-pbft` runs as non-root `USER foundry`.
+- **Composable Profiles and Container Reuse**: Core chains (`eth-pos`, `cosmos-pbft`) start by default (or `eth-pos` alone via `--eth-only`), the 7 Hyperlane agents live under `profiles: ["agents"]` gated by `condition: service_healthy`, Foundry runs under `profiles: ["tools"]`, and scenarios execute `cast` and `hypd` inside running containers via [lib.sh](../../scripts/lib.sh).
+- **Isolated Native Formal Runs**: `scripts/run_tla.sh` routes TLC state files into gitignored `work/tlc-meta/` and enforces SANY, `TypeOK`, action coverage, and mutation sabotage gates via `scripts/tla_audit.py`; `scripts/run_lean.sh` compiles per-run specs into gitignored `work/olean/` and enforces zero-`sorry`, 3-axiom, and witness-coupling gates via `checkmole`.
 
 ---
 
-## 7. Orchestration with `agy` CLI Mechanisms
+## 7. Operational Workflow (Step-by-Step Commands)
 
-This architecture uses only native `agy` CLI primitives without custom external orchestration servers:
+Running a self-contained Docker experiment from the repository root takes three commands:
 
-- **Persistent Main Session**: Holds research strategy, invokes `run_workflow`, reviews curated memory diffs, and compresses conversation history with `/compact` when needed.
-- **`run_workflow` Verification Script (`workflows/verify.py`, planned)**: Accepts `Args` specifying target draft files, selected memory slices, and run IDs. Uses `parallel()` (with per-item `try/except` wrappers to prevent fail-fast cancellation across independent branches) and strict `agent(..., schema=...)` contracts to drive isolated verifiers against `scripts/up.sh`, self-contained `research/runs/<run_id>/scenario.sh`, and formal tools.
-- **`run_workflow` Pruning Script (`workflows/prune.py`, planned)**: Reads recent `research/runs/*/summary.md`, `meta.json`, and `artifacts/trace.json` alongside existing `research/memory/` files, invoking a Curator agent to output a concise candidate update (additions, merges, and removals) for Main Session review.
-- **Workspace Rules and Optional Hooks (`.agents/`)**: `.agents/rules/` defines source-pinning and artifact conventions via progressive disclosure; optional `.agents/hooks.json` (`PreToolUse`) MAY guard `vendor/` against accidental edits without restricting agents inside `research/`.
+- **Step 1 — Start an isolated testbed**: `bash scripts/up.sh --run-id <run_id> --eth-reorg-period 0 --cosmos-reorg-period 1` (creates `research/runs/<run_id>/`, starts `mole-<run_id>` on dynamic loopback ports, deploys contracts, starts all 9 containers, and writes `artifacts/runtime.json` and `artifacts/endpoints.json`).
+- **Step 2 — Run the scenario**: `bash research/runs/<run_id>/scenario.sh` (executes against the run's endpoints, validates `artifacts/trace.json`, exports container logs into `artifacts/logs/`, and updates `artifacts/runtime.json`).
+- **Step 3 — Tear down containers**: `bash scripts/down.sh --run-id <run_id>` (exports final logs and removes containers/networks while keeping `research/runs/<run_id>/` intact).
 
----
-
-## 8. Operational Workflow (Step-by-Step Commands)
-
-Running and inspecting a self-contained Docker verification run requires three plain commands from the repository root:
-
-- **Step 1 — Start an isolated testbed for a run**: `bash scripts/up.sh --run-id <run_id> --eth-reorg-period 0 --cosmos-reorg-period 1` (creates `research/runs/<run_id>/`, starts an isolated Compose project `mole-<run_id>` on random local ports, deploys contracts, and starts all 9 containers).
-- **Step 2 — Run the scenario inside the run directory**: `bash research/runs/<run_id>/scenario.sh` (executes the experiment against that run's endpoints, validates `artifacts/trace.json`, saves per-service logs into `artifacts/logs/`, and writes `summary.md` and `meta.json`).
-- **Step 3 — Export final logs and tear down containers**: `bash scripts/down.sh --run-id <run_id>` (stops and removes all containers and networks for `mole-<run_id>` cleanly while preserving `research/runs/<run_id>/`).
+Running a TLA+/TLC or Lean 4 verification requires a single entrypoint command (`bash research/runs/<run_id>/run.sh`), followed by authoring `summary.md` and running `uv run scripts/lint_research.py` after curating `runs/index.md` and `memory/`.
 
 ---
 
-## 9. Next Implementation Milestones
+## 8. Implementation Milestones
 
-- **Milestone 1 (Completed)**: Git + submodule baseline, Tier 1 isolated Docker testbed, ShellCheck-clean scripts, `research/{draft,runs,memory}` scaffold, and two live-verified baseline runs (`baseline-bidirectional-smoke` and `baseline-reorg-asymmetry`).
-- **Milestone 2 (Next)**: Implement the minimal `run_workflow` verification and pruning scripts (`workflows/verify.py` and `workflows/prune.py`) plus a concise `.agents/rules/` contract for artifact pruning and selective memory injection.
-- **Milestone 3 (Ongoing Research)**: Seed `research/memory/` from the verified baseline runs, then run iterative exploration -> independent verification -> artifact pruning cycles targeting core Hyperlane ISM flaws across Safety, Liveness, and Accountability.
+- **Milestone 1 (Completed)**: Git + pinned `vendor/` baseline, isolated Docker testbed, TLA+/TLC and Lean 4 audited runners, and 6 verified baseline runs across empirical, bounded-model, and unbounded-proof tiers.
+- **Milestone 2 (Completed)**: Refactored agent configuration into Skill-as-Tool (`.agents/skills/{docker-testbed,tla-verify,lean4-verify,research-curate}` + thin `AGENTS.md` + `shell-scripts.md` only), collapsed `research/` into two layers (`runs/` + `memory/`), removed `meta.json` and `draft/`, seeded initial `memory/` wiki notes and `runs/index.md`, and added `scripts/lint_research.py`.
+- **Milestone 3 (Current — Human-in-the-Loop Research)**: Drive iterative empirical and formal investigations targeting core Hyperlane Multisig ISM flaws and mitigations across Safety, Liveness, and Accountability (starting from Open Questions in [research/memory/index.md](../../research/memory/index.md)), curating findings via `research-curate`.
+- **Milestone 4 (Deferred — Selective Automation)**: Once the manual research and curation loop proves stable, optionally layer `run_workflow` scripts (e.g., parallel multi-tier verification or batch curation) on top of the existing `.agents/skills/` and `research/{runs,memory}` contracts.
