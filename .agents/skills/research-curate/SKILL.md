@@ -1,35 +1,31 @@
 ---
 name: research-curate
 description: >-
-  Use when curating research/runs/ into research/runs/index.md and
-  research/memory/, distilling verified protocol insights or testbed lessons
-  into atomic wiki notes, marking superseded or low-signal runs, or auditing
-  research layout and wikilinks with scripts/lint_research.py.
+  Curate completed research runs into index maps and atomic memory notes. Use
+  when organizing runs, distilling verified findings, or auditing research links.
 ---
 
 # Research Curation Skill
 
-Maintain `research/runs/index.md` and `research/memory/` as high-signal, progressive-disclosure maps over immutable run directories.
+Maintain `research/runs/index.md` and `research/memory/` as concise, progressive-disclosure maps over immutable run directories.
 
 ## Workflow
 
 1. **Inspect recent or unindexed runs**:
    - Read `research/runs/index.md`, `research/memory/index.md`, and the `summary.md` of any new or unindexed run under `research/runs/`.
-   - Drill into `artifacts/` only when verifying specific metrics, theorem names, or `vendor/` anchors.
+   - Agents SHOULD open files under `artifacts/` only when verifying specific metrics, theorem names, or `vendor/` anchors.
 
-2. **Curate `research/runs/index.md` (without mutating old runs)**:
-   - Keep completed `research/runs/<run_id>/` directories immutable; do not retroactively add self-rating tags to old `summary.md` files.
-   - Organize `runs/index.md` into two clear groups:
-     - **Key Runs**: Currently authoritative empirical, bounded-model, and unbounded-proof baselines/results.
-     - **Superseded or Low-Signal Runs**: Smoke tests, exploratory detours, or superseded baselines, with a concise one-line rationale (e.g., `smoke test only`, `superseded by [[runs/...]]`) so future sessions can skip them by default.
+2. **Curate `research/runs/index.md`**:
+   - Completed `research/runs/<run_id>/` directories MUST remain immutable; agents MUST NOT add retrospective `status` or `signal` fields to old `summary.md` files.
+   - `research/runs/index.md` MUST list every run directory under either **Key Runs** (authoritative baselines and findings) or **Superseded or Low-Signal Runs** (with a one-line skip rationale such as `smoke test only` or `superseded by [[runs/...]]`).
 
 3. **Distill verified knowledge into `research/memory/`**:
-   - Store only verified findings in atomic topic notes under `research/memory/protocol/` (protocol mechanisms, structural flaws, trade-offs, finality boundaries) and `research/memory/engineering/` (Hyperlane v4 agent quirks, testbed wiring, formal tooling lessons).
-   - Ground every claim with path-anchored `[[runs/<run_id>]]` wikilinks and exact pinned `vendor/` source line links.
-   - Update `research/memory/index.md` to index all topic notes and keep the trailing `Open Questions` section concise (retire questions once answered by verified runs).
+   - Topic notes under `research/memory/protocol/` and `research/memory/engineering/` MUST contain only verified findings; unverified research directions MUST stay confined to the concise `Open Questions` section of `research/memory/index.md`.
+   - Every distilled claim SHOULD cite path-anchored `[[runs/<run_id>]]` wikilinks and exact pinned `vendor/` source lines.
+   - Agents MUST keep `research/memory/index.md` synchronized with every topic note and SHOULD retire entries from `Open Questions` once answered by verified runs.
 
 4. **Run deterministic lint**:
    ```bash
    uv run scripts/lint_research.py
    ```
-   Resolve every reported issue (missing or malformed frontmatter, unresolved `[[wikilink]]`, or run directory missing from `research/runs/index.md`) before finishing.
+   Agents MUST run `scripts/lint_research.py` and resolve all reported frontmatter, wikilink, or index-coverage errors before finishing.
