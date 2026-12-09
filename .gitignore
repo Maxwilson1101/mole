@@ -1,0 +1,14 @@
+vendor/.svm-cache/
+docker/eth/out/
+docker/eth/cache/
+docker/eth/broadcast/
+research/draft/*
+!research/draft/.gitkeep
+research/runs/*
+!research/runs/.gitkeep
+research/memory/*
+!research/memory/.gitkeep
+formal/lean/*/.lake/
+.DS_Store
+__pycache__/
+*.pyc

@@ -1,0 +1,5 @@
+*
+!vendor/hyperlane-cosmos
+!vendor/hyperlane-cosmos/**
+vendor/hyperlane-cosmos/.git
+!docker/cosmos/entrypoint.sh

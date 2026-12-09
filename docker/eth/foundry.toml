@@ -1,0 +1,24 @@
+[profile.default]
+src = "src"
+script = "script"
+out = "out"
+cache_path = "cache"
+libs = ["../../vendor/eth-libs", "../../vendor/hyperlane-monorepo/solidity/contracts"]
+allow_paths = ["../../vendor"]
+solc_version = "0.8.28"
+evm_version = "cancun"
+optimizer = true
+optimizer_runs = 10000
+fs_permissions = [
+    { access = "read-write", path = "../../runtime" },
+    { access = "read", path = "../../scripts" },
+]
+remappings = [
+    "hyperlane/=../../vendor/hyperlane-monorepo/solidity/contracts/",
+    "forge-std/=../../vendor/eth-libs/forge-std/src/",
+    "@openzeppelin/contracts/=../../vendor/eth-libs/openzeppelin-contracts/contracts/",
+    "@openzeppelin/contracts-upgradeable/=../../vendor/eth-libs/openzeppelin-contracts-upgradeable/contracts/",
+]
+
+[lint]
+lint_on_build = false
