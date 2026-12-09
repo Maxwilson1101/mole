@@ -17,13 +17,11 @@ TLC_MODE="bfs"
 CLAIM_TYPE=""
 MUTATION_CFG_ARG=""
 TRACE_JSON_ARG=""
-DRAFT_REF=""
 WORKERS="auto"
 SIM_NUM="1000"
 SIM_DEPTH="30"
 NO_DEADLOCK_CHECK=0
 JSON_OUTPUT=0
-UPSTREAM_RUNS=()
 
 usage() {
   cat >&2 <<'EOF'
@@ -40,8 +38,6 @@ Options:
   --claim-type <type>           refutation | bounded_check | trace_validation
   --mutation-cfg <path>         Sabotage .cfg for non-vacuity check (required for bfs bounded_check)
   --trace-json <path>           Path to trace JSON exported via IOEnv.TRACE_PATH
-  --upstream-run <id>           Upstream run ID (may be specified multiple times)
-  --draft-ref <path>            Optional related draft path recorded in meta.json
   --workers <val>               TLC worker count (default: auto)
   --sim-num <int>               TLC simulation trace count (default: 1000)
   --sim-depth <int>             TLC simulation max depth (default: 30)
@@ -96,16 +92,6 @@ while [[ $# -gt 0 ]]; do
     --trace-json)
       [[ $# -ge 2 ]] || usage
       TRACE_JSON_ARG="$2"
-      shift 2
-      ;;
-    --upstream-run)
-      [[ $# -ge 2 ]] || usage
-      UPSTREAM_RUNS+=("$2")
-      shift 2
-      ;;
-    --draft-ref)
-      [[ $# -ge 2 ]] || usage
-      DRAFT_REF="$2"
       shift 2
       ;;
     --workers)
@@ -359,7 +345,7 @@ fi
 FINISHED_AT="$(now_utc_iso)"
 DURATION_SEC="$(( $(date +%s) - START_EPOCH ))"
 
-# 4. Run anti-slop auditor and emit witness.json, meta.json, summary.md
+# 4. Run anti-slop auditor and emit artifacts/witness.json (scaffolding summary.md only if absent)
 AUDIT_ARGS=(
   --repo-root "${MOLE_ROOT_DIR}"
   --run-id "${RUN_ID}"
@@ -385,17 +371,11 @@ fi
 if [[ -n "${TRACE_JSON_ABS}" ]]; then
   AUDIT_ARGS+=(--trace-json "${TRACE_JSON_ABS}")
 fi
-if [[ -n "${DRAFT_REF}" ]]; then
-  AUDIT_ARGS+=(--draft-ref "${DRAFT_REF}")
-fi
 if [[ "${NO_DEADLOCK_CHECK}" -eq 1 ]]; then
   AUDIT_ARGS+=(--no-deadlock-check)
 fi
 if [[ "${JSON_OUTPUT}" -eq 1 ]]; then
   AUDIT_ARGS+=(--json)
 fi
-for u in "${UPSTREAM_RUNS[@]+"${UPSTREAM_RUNS[@]}"}"; do
-  [[ -n "${u}" ]] && AUDIT_ARGS+=(--upstream-run "${u}")
-done
 
 exec python3 -I "${SCRIPT_DIR}/tla_audit.py" "${AUDIT_ARGS[@]}"

@@ -11,7 +11,6 @@ load_dotenv
 RUN_ID=""
 RUN_DIR=""
 PROJECT_NAME=""
-DRAFT_REF=""
 ETH_REORG_PERIOD="0"
 COSMOS_REORG_PERIOD="1"
 ETH_ONLY=0
@@ -28,7 +27,6 @@ Required:
 Options:
   --run-dir <path>              Override output run directory path
   --project <name>              Override Docker Compose project name (default: mole-<run-id>)
-  --draft-ref <path>            Optional related draft path recorded in meta.json
   --eth-reorg-period <val>      Integer blocks or 'finalized'/'safe' (default: 0)
   --cosmos-reorg-period <int>   Cosmos reorgPeriod blocks (default: 1)
   --eth-only                    Start only eth-pos (Anvil) without Cosmos or Hyperlane agents
@@ -53,11 +51,6 @@ while [[ $# -gt 0 ]]; do
     --project)
       [[ $# -ge 2 ]] || usage
       PROJECT_NAME="$2"
-      shift 2
-      ;;
-    --draft-ref)
-      [[ $# -ge 2 ]] || usage
-      DRAFT_REF="$2"
       shift 2
       ;;
     --eth-reorg-period)
@@ -105,7 +98,7 @@ export RUN_ID RUN_DIR PROJECT_NAME
 STARTED_AT="$(now_utc_iso)"
 START_EPOCH="$(date +%s)"
 GIT_SHA="$(git_head_sha)"
-META_FILE="${RUN_DIR}/meta.json"
+RUNTIME_FILE="${RUN_DIR}/artifacts/runtime.json"
 ENDPOINTS_FILE="${RUN_DIR}/artifacts/endpoints.json"
 
 log() {
@@ -140,8 +133,7 @@ mkdir -p \
 jq -n \
   --arg schema_version "1.0" \
   --arg run_id "${RUN_ID}" \
-  --arg tool_kind "docker_testbed" \
-  --arg draft_ref "${DRAFT_REF}" \
+  --arg kind "docker_testbed" \
   --arg project_name "${PROJECT_NAME}" \
   --arg git_sha "${GIT_SHA}" \
   --arg eth_reorg "${ETH_REORG_PERIOD}" \
@@ -152,8 +144,7 @@ jq -n \
   '{
     schema_version: $schema_version,
     run_id: $run_id,
-    tool_kind: $tool_kind,
-    draft_ref: (if $draft_ref == "" then null else $draft_ref end),
+    kind: $kind,
     project_name: $project_name,
     git_sha: $git_sha,
     params: {
@@ -167,8 +158,8 @@ jq -n \
     duration_sec: null,
     status: "starting",
     exit_code: null
-  }' > "${META_FILE}.tmp"
-mv -f "${META_FILE}.tmp" "${META_FILE}"
+  }' > "${RUNTIME_FILE}.tmp"
+mv -f "${RUNTIME_FILE}.tmp" "${RUNTIME_FILE}"
 
 if [[ "${ETH_ONLY}" -eq 1 ]]; then
   log "[STEP 4/7] Starting eth-pos only (project=${PROJECT_NAME})..."
@@ -181,7 +172,7 @@ if [[ "${ETH_ONLY}" -eq 1 ]]; then
     '{projectName: $project, ethRpc: $ethRpc}' > "${ENDPOINTS_FILE}.tmp"
   mv -f "${ENDPOINTS_FILE}.tmp" "${ENDPOINTS_FILE}"
 
-  set_meta_status "${META_FILE}" "running"
+  set_runtime_status "${RUNTIME_FILE}" "running"
   log "[PASS] eth-pos is up at ${ETH_RPC_URL} (run_dir=${RUN_DIR})."
   if [[ "${JSON_OUTPUT}" -eq 1 ]]; then
     jq -n \
@@ -247,7 +238,7 @@ if [[ "${SKIP_AGENTS}" -eq 0 ]]; then
       echo "[ERROR] One or more containers exited unexpectedly:" >&2
       dc --profile agents ps --status exited >&2
       save_compose_logs "${RUN_DIR}"
-      set_meta_status "${META_FILE}" "failed" 1
+      set_runtime_status "${RUNTIME_FILE}" "failed" 1
       exit 1
     fi
     RUNNING_COUNT="$(dc --profile agents ps --status running -q | wc -l | tr -d ' ')"
@@ -262,13 +253,13 @@ if [[ "${SKIP_AGENTS}" -eq 0 ]]; then
     echo "[ERROR] Expected 9 running containers, got:" >&2
     dc --profile agents ps >&2
     save_compose_logs "${RUN_DIR}"
-    set_meta_status "${META_FILE}" "failed" 1
+    set_runtime_status "${RUNTIME_FILE}" "failed" 1
     exit 1
   fi
 fi
 
 ELAPSED="$(( $(date +%s) - START_EPOCH ))"
-set_meta_status "${META_FILE}" "running" "null" "${ELAPSED}"
+set_runtime_status "${RUNTIME_FILE}" "running" "null" "${ELAPSED}"
 
 if [[ "${JSON_OUTPUT}" -eq 1 ]]; then
   jq -n \

@@ -246,11 +246,9 @@ def validate_counterexample(ce_path: Path) -> tuple[bool, int]:
     return False, 0
 
 
-def build_summary(
+def build_summary_scaffold(
     run_id: str,
-    run_dir: Path,
-    status: str,
-    reasons: list[str],
+    started_at: str,
     claim_type: str,
     tlc_mode: str,
     spec_rel: str,
@@ -262,77 +260,52 @@ def build_summary(
     mutation_passed: bool | None,
     ce_valid: bool,
     ce_len: int,
-    upstream_runs: list[str],
-    duration_sec: int,
 ) -> str:
+    run_date = started_at[:10] if len(started_at) >= 10 else "1970-01-01"
     lines = [
-        f"# Run Summary: {run_id}",
+        "---",
+        f"id: {run_id}",
+        "kind: tlc",
+        f"date: {run_date}",
+        f"tags: [tlc, {claim_type}, {tlc_mode}]",
+        "---",
         "",
-        f"- Status: {status.upper()} (`claim_type={claim_type}`, `tlc_mode={tlc_mode}`, `tlc_exit_code={tlc_exit}`)",
-        f"- Tool Kind: `tlc` (`formal/tla/tla2tools.jar` + `formal/tla/CommunityModules-deps.jar`)",
-        f"- Duration: {duration_sec}s",
+        f"# {run_id}",
+        "",
+        "## Claim & Context",
+        "",
+        f"TODO: Describe the protocol claim tested by `{Path(spec_rel).name}` (`{Path(cfg_rel).name}`) and link related notes with `[[runs/...]]` or `[[memory/...]]`.",
+        "",
+        "## Outcome & Key Metrics",
+        "",
+        f"- **TLC Result**: `claim_type={claim_type}`, `tlc_mode={tlc_mode}`, `tlc_exit_code={tlc_exit}`.",
+        f"- **State Space**: generated={parsed['states_generated']}, distinct={parsed['distinct_states']}, diameter={parsed['diameter']}.",
     ]
-    if upstream_runs:
-        refs = ", ".join(f"[{r}](../{r}/summary.md)" for r in upstream_runs)
-        lines.append(f"- Upstream Anchors: {refs}")
     if parsed["violated_property"]:
-        lines.append(f"- Violated Property: `{parsed['violated_property']}`")
-    lines.append(
-        f"- State Metrics: generated={parsed['states_generated']}, distinct={parsed['distinct_states']}, diameter={parsed['diameter']}"
-    )
-    if tlc_mode == "simulate":
-        lines.append(f"- Simulation Traces: {parsed['traces_generated']}")
-    if parsed["action_coverage"]:
-        cov_str = ", ".join(
-            f"{k}={v['generated']}:{v['distinct']}"
-            for k, v in sorted(parsed["action_coverage"].items())
-        )
-        lines.append(f"- Action Coverage: {cov_str}")
-    if parsed["zero_coverage_actions"]:
-        lines.append(
-            f"- Zero-Coverage Actions: {', '.join(parsed['zero_coverage_actions'])}"
-        )
+        lines.append(f"- **Violated Property**: `{parsed['violated_property']}`.")
     if mutation_cfg_rel is not None:
         lines.append(
-            f"- Mutation Check: `{mutation_cfg_rel}` exit={mutation_exit} (`mutation_check_passed={mutation_passed}`)"
+            f"- **Mutation Check**: `{mutation_cfg_rel}` exit={mutation_exit} (`mutation_check_passed={mutation_passed}`)."
         )
-    if ce_valid:
-        lines.append(
-            f"- Counterexample: [counterexample.json](./artifacts/counterexample.json) ({ce_len} states)"
-        )
-    if reasons:
-        lines.append(f"- Audit Notes: {'; '.join(reasons)}")
     lines.extend(
         [
-            "- Entrypoint: [run.sh](./run.sh)",
-            f"- Specification: [{Path(spec_rel).name}](./{spec_rel})",
-            f"- Configuration: [{Path(cfg_rel).name}](./{cfg_rel})",
-            "- Source Map: [source_map.json](./artifacts/source_map.json)",
-            "- Witness Summary: [witness.json](./artifacts/witness.json)",
-            "- Raw Output: [output.log](./artifacts/output.log)",
+            "",
+            "## Deep-Dive Map",
+            "",
+            "| Need | File |",
+            "| --- | --- |",
+            "| Re-run model check | [run.sh](./run.sh) |",
+            f"| Inspect TLA+ spec | [{Path(spec_rel).name}](./{spec_rel}) |",
+            f"| Inspect TLC config | [{Path(cfg_rel).name}](./{cfg_rel}) |",
+            "| Audit vendor source anchors | [source_map.json](./artifacts/source_map.json) |",
+            "| Inspect machine witness & coverage | [witness.json](./artifacts/witness.json) |",
+            "| Inspect raw SANY/TLC log | [output.log](./artifacts/output.log) |",
         ]
     )
-    if (run_dir / "artifacts" / "trace_validation.log").is_file():
+    if ce_valid:
         lines.append(
-            "- Trace Validation Log: [trace_validation.log](./artifacts/trace_validation.log)"
+            f"| Inspect {ce_len}-state counterexample | [counterexample.json](./artifacts/counterexample.json) |"
         )
-    if (run_dir / "artifacts" / "simulation.log").is_file():
-        lines.append(
-            "- Deep Simulation Log: [simulation.log](./artifacts/simulation.log)"
-        )
-    artifacts_dir = run_dir / "artifacts"
-    skip_extra = {
-        "output.log",
-        "trace_validation.log",
-        "simulation.log",
-        "witness.json",
-        "source_map.json",
-        "counterexample.json",
-    }
-    if artifacts_dir.is_dir():
-        for extra in sorted(artifacts_dir.iterdir()):
-            if extra.is_file() and extra.name not in skip_extra and extra.suffix in {".log", ".json"}:
-                lines.append(f"- Companion Artifact: [{extra.name}](./artifacts/{extra.name})")
     return "\n".join(lines) + "\n"
 
 
@@ -354,8 +327,6 @@ def main() -> None:
     parser.add_argument("--mutation-cfg", default="")
     parser.add_argument("--mutation-exit", type=int, default=-1)
     parser.add_argument("--trace-json", default="")
-    parser.add_argument("--upstream-run", action="append", default=[])
-    parser.add_argument("--draft-ref", default="")
     parser.add_argument("--started-at", required=True)
     parser.add_argument("--finished-at", required=True)
     parser.add_argument("--duration-sec", type=int, required=True)
@@ -457,16 +428,32 @@ def main() -> None:
         audit_status = "passed"
         final_exit = 0
 
-    upstream_runs = list(dict.fromkeys(args.upstream_run + sm_doc.get("upstream_run_refs", [])))
     spec_rel = str(spec_path.relative_to(run_dir))
     cfg_rel = str(cfg_path.relative_to(run_dir))
 
     witness = {
         "schema_version": "1.0",
+        "run_id": args.run_id,
+        "kind": "tlc",
         "status": audit_status,
+        "exit_code": final_exit,
         "reason": "; ".join(reasons) if reasons else "All TLC and anti-slop gates passed",
+        "git_sha": args.git_sha,
+        "started_at": args.started_at,
+        "finished_at": args.finished_at,
+        "duration_sec": args.duration_sec,
         "claim_type": args.claim_type,
         "tlc_mode": args.mode,
+        "params": {
+            "spec": spec_rel,
+            "cfg": cfg_rel,
+            "mutation_cfg": mutation_cfg_rel,
+            "trace_json": args.trace_json or None,
+            "workers": args.workers,
+            "sim_num": args.sim_num if args.mode == "simulate" else None,
+            "sim_depth": args.sim_depth if args.mode == "simulate" else None,
+            "check_deadlock": not args.no_deadlock_check,
+        },
         "sany_exit_code": args.sany_exit,
         "tlc_exit_code": args.tlc_exit,
         "states_generated": parsed["states_generated"],
@@ -485,56 +472,26 @@ def main() -> None:
         "source_map_valid": source_map_valid,
     }
 
-    meta = {
-        "schema_version": "1.0",
-        "run_id": args.run_id,
-        "tool_kind": "tlc",
-        "draft_ref": args.draft_ref or None,
-        "project_name": sanitize_project_name(args.run_id),
-        "git_sha": args.git_sha,
-        "upstream_run_refs": upstream_runs,
-        "params": {
-            "claim_type": args.claim_type,
-            "tlc_mode": args.mode,
-            "spec": spec_rel,
-            "cfg": cfg_rel,
-            "mutation_cfg": mutation_cfg_rel,
-            "trace_json": args.trace_json or None,
-            "workers": args.workers,
-            "sim_num": args.sim_num if args.mode == "simulate" else None,
-            "sim_depth": args.sim_depth if args.mode == "simulate" else None,
-            "check_deadlock": not args.no_deadlock_check,
-        },
-        "started_at": args.started_at,
-        "finished_at": args.finished_at,
-        "duration_sec": args.duration_sec,
-        "status": audit_status,
-        "exit_code": final_exit,
-    }
-
-    summary = build_summary(
-        run_id=args.run_id,
-        run_dir=run_dir,
-        status=audit_status,
-        reasons=reasons,
-        claim_type=args.claim_type,
-        tlc_mode=args.mode,
-        spec_rel=spec_rel,
-        cfg_rel=cfg_rel,
-        tlc_exit=args.tlc_exit,
-        parsed=parsed,
-        mutation_cfg_rel=mutation_cfg_rel,
-        mutation_exit=mutation_exit,
-        mutation_passed=mutation_passed,
-        ce_valid=ce_valid,
-        ce_len=ce_len,
-        upstream_runs=upstream_runs,
-        duration_sec=args.duration_sec,
-    )
-
     atomic_write_json(run_dir / "artifacts" / "witness.json", witness)
-    atomic_write_json(run_dir / "meta.json", meta)
-    atomic_write_text(run_dir / "summary.md", summary)
+
+    summary_path = run_dir / "summary.md"
+    if not summary_path.exists():
+        scaffold = build_summary_scaffold(
+            run_id=args.run_id,
+            started_at=args.started_at,
+            claim_type=args.claim_type,
+            tlc_mode=args.mode,
+            spec_rel=spec_rel,
+            cfg_rel=cfg_rel,
+            tlc_exit=args.tlc_exit,
+            parsed=parsed,
+            mutation_cfg_rel=mutation_cfg_rel,
+            mutation_exit=mutation_exit,
+            mutation_passed=mutation_passed,
+            ce_valid=ce_valid,
+            ce_len=ce_len,
+        )
+        atomic_write_text(summary_path, scaffold)
 
     if args.json:
         print(json.dumps(witness, indent=2))

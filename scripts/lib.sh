@@ -88,21 +88,23 @@ hypd_exec() {
 load_run_context() {
   local target_dir="$1"
   RUN_DIR="$(abs_path "${target_dir}")"
-  local meta_file="${RUN_DIR}/meta.json"
+  local runtime_file="${RUN_DIR}/artifacts/runtime.json"
   local ep_file="${RUN_DIR}/artifacts/endpoints.json"
 
-  if [[ -f "${meta_file}" ]]; then
-    RUN_ID="${RUN_ID:-$(jq -r '.run_id // empty' "${meta_file}")}"
-    PROJECT_NAME="${PROJECT_NAME:-$(jq -r '.project_name // empty' "${meta_file}")}"
+  if [[ -f "${runtime_file}" ]]; then
+    RUN_ID="${RUN_ID:-$(jq -r '.run_id // empty' "${runtime_file}")}"
+    PROJECT_NAME="${PROJECT_NAME:-$(jq -r '.project_name // empty' "${runtime_file}")}"
   fi
 
   if [[ -f "${ep_file}" ]]; then
+    PROJECT_NAME="${PROJECT_NAME:-$(jq -r '.projectName // empty' "${ep_file}")}"
     ETH_RPC_URL="${ETH_RPC_URL:-$(jq -r '.ethRpc // empty' "${ep_file}")}"
     COSMOS_RPC_URL="${COSMOS_RPC_URL:-$(jq -r '.cosmosRpc // empty' "${ep_file}")}"
     COSMOS_REST_URL="${COSMOS_REST_URL:-$(jq -r '.cosmosRest // empty' "${ep_file}")}"
     COSMOS_GRPC_URL="${COSMOS_GRPC_URL:-$(jq -r '.cosmosGrpc // empty' "${ep_file}")}"
   fi
 
+  RUN_ID="${RUN_ID:-$(basename "${RUN_DIR}")}"
   export RUN_DIR RUN_ID PROJECT_NAME ETH_RPC_URL COSMOS_RPC_URL COSMOS_REST_URL COSMOS_GRPC_URL
 }
 
@@ -127,13 +129,13 @@ save_compose_logs() {
   done <<< "${services}"
 }
 
-set_meta_status() {
-  local meta_file="$1"
+set_runtime_status() {
+  local runtime_file="$1"
   local status="$2"
   local exit_code="${3:-null}"
   local duration_sec="${4:-null}"
   local finished_at="${5:-}"
-  [[ -f "${meta_file}" ]] || return 0
+  [[ -f "${runtime_file}" ]] || return 0
   jq \
     --arg status "${status}" \
     --arg finished_at "${finished_at}" \
@@ -143,18 +145,18 @@ set_meta_status() {
      | (if $exit_code != null then .exit_code = $exit_code else . end)
      | (if $duration_sec != null then .duration_sec = $duration_sec else . end)
      | (if $finished_at != "" then .finished_at = $finished_at else . end)' \
-    "${meta_file}" > "${meta_file}.tmp"
-  mv -f "${meta_file}.tmp" "${meta_file}"
+    "${runtime_file}" > "${runtime_file}.tmp"
+  mv -f "${runtime_file}.tmp" "${runtime_file}"
 }
 
-mark_meta_stopped() {
-  local meta_file="$1"
+mark_runtime_stopped() {
+  local runtime_file="$1"
   local finished_at="$2"
-  [[ -f "${meta_file}" ]] || return 0
+  [[ -f "${runtime_file}" ]] || return 0
   jq \
     --arg finished_at "${finished_at}" \
     '.finished_at = (.finished_at // $finished_at)
      | if .status == "running" then .status = "stopped" else . end' \
-    "${meta_file}" > "${meta_file}.tmp"
-  mv -f "${meta_file}.tmp" "${meta_file}"
+    "${runtime_file}" > "${runtime_file}.tmp"
+  mv -f "${runtime_file}.tmp" "${runtime_file}"
 }

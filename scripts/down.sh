@@ -74,9 +74,9 @@ fi
 echo "[INFO] Stopping and removing containers and networks for project ${PROJECT_NAME}..."
 dc --profile agents --profile tools down --remove-orphans --volumes
 
-if [[ -f "${RUN_DIR}/meta.json" ]]; then
+if [[ -f "${RUN_DIR}/artifacts/runtime.json" ]]; then
   FINISHED_AT="$(now_utc_iso)"
-  mark_meta_stopped "${RUN_DIR}/meta.json" "${FINISHED_AT}"
+  mark_runtime_stopped "${RUN_DIR}/artifacts/runtime.json" "${FINISHED_AT}"
 fi
 
 echo "[OK] Testbed torn down cleanly (project=${PROJECT_NAME})."

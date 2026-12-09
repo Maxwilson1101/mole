@@ -40,11 +40,15 @@ def sha256_file(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def write_json_atomic(path: Path, payload: dict) -> None:
+def write_text_atomic(path: Path, content: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(path.suffix + ".tmp")
-    tmp.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+    tmp.write_text(content, encoding="utf-8")
     tmp.replace(path)
+
+
+def write_json_atomic(path: Path, payload: dict) -> None:
+    write_text_atomic(path, json.dumps(payload, indent=2) + "\n")
 
 
 def infra_fault(msg: str) -> None:
@@ -221,7 +225,6 @@ def main() -> int:
     parser.add_argument("--run-id", required=True)
     parser.add_argument("--run-dir", default="")
     parser.add_argument("--entry", default="RunSpec")
-    parser.add_argument("--draft-ref", default="")
     parser.add_argument("--no-witness-check", action="store_true")
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args()
@@ -372,28 +375,21 @@ def main() -> int:
         "provenance": provenance,
     }
 
+    finished_at = now_utc_iso()
+    duration_sec = int(round(time.monotonic() - start_epoch))
+
     witness = {
         "schema_version": "1.0",
         "run_id": args.run_id,
+        "kind": "lean4",
         "status": verdict.get("status"),
+        "exit_code": final_exit,
         "reason": verdict.get("reason"),
-        "entry_module": args.entry,
-        "theorems": [t["name"] for t in verdict.get("theorems", [])],
-        "witnesses": verdict.get("witnesses", []),
-        "application_coupled_witnesses": verdict.get("application_coupled_witnesses", []),
-        "domain_coupled_witnesses": verdict.get("domain_coupled_witnesses", []),
-        "source_map_valid": len(source_map_errors) == 0,
-    }
-
-    finished_at = now_utc_iso()
-    duration_sec = int(round(time.monotonic() - start_epoch))
-    meta = {
-        "schema_version": "1.0",
-        "run_id": args.run_id,
-        "tool_kind": "lean4",
-        "draft_ref": args.draft_ref or None,
-        "project_name": f"mole-lean-{args.run_id}",
         "git_sha": git_short_sha(repo_root),
+        "started_at": started_at,
+        "finished_at": finished_at,
+        "duration_sec": duration_sec,
+        "entry_module": args.entry,
         "params": {
             "lean_toolchain": toolchain,
             "entry_module": args.entry,
@@ -401,16 +397,53 @@ def main() -> int:
             "lake_manifest_sha256": manifest_sha,
             "checkmole_sha256": checkmole_sha_after,
         },
-        "started_at": started_at,
-        "finished_at": finished_at,
-        "duration_sec": duration_sec,
-        "status": "passed" if final_exit == EXIT_PASS else "failed",
-        "exit_code": final_exit,
+        "theorems": [t["name"] for t in verdict.get("theorems", [])],
+        "witnesses": verdict.get("witnesses", []),
+        "application_coupled_witnesses": verdict.get("application_coupled_witnesses", []),
+        "domain_coupled_witnesses": verdict.get("domain_coupled_witnesses", []),
+        "source_map_valid": len(source_map_errors) == 0,
     }
 
     write_json_atomic(artifacts_dir / "axiom_audit.json", axiom_audit)
     write_json_atomic(artifacts_dir / "witness.json", witness)
-    write_json_atomic(run_dir / "meta.json", meta)
+
+    summary_path = run_dir / "summary.md"
+    if not summary_path.exists():
+        run_date = started_at[:10]
+        entry_rel = Path("artifacts/spec") / Path(*args.entry.split(".")).with_suffix(".lean")
+        scaffold = "\n".join(
+            [
+                "---",
+                f"id: {args.run_id}",
+                "kind: lean4",
+                f"date: {run_date}",
+                "tags: [lean4, unbounded-proof]",
+                "---",
+                "",
+                f"# {args.run_id}",
+                "",
+                "## Claim & Context",
+                "",
+                f"TODO: Describe the unbounded theorems proved in `{args.entry}` and link related notes with `[[runs/...]]` or `[[memory/...]]`.",
+                "",
+                "## Outcome & Key Metrics",
+                "",
+                f"- **Kernel Verdict**: `{verdict.get('status')}` ({len(witness['theorems'])} theorems, {len(witness['witnesses'])} witnesses).",
+                "",
+                "## Deep-Dive Map",
+                "",
+                "| Need | File |",
+                "| --- | --- |",
+                "| Re-run Lean kernel check | [run.sh](./run.sh) |",
+                f"| Inspect Lean specification | [{entry_rel.name}](./{entry_rel.as_posix()}) |",
+                "| Audit vendor source anchors | [source_map.json](./artifacts/source_map.json) |",
+                "| Inspect axiom & provenance audit | [axiom_audit.json](./artifacts/axiom_audit.json) |",
+                "| Inspect machine witness summary | [witness.json](./artifacts/witness.json) |",
+                "| Inspect raw compile/checkmole log | [output.log](./artifacts/output.log) |",
+                "",
+            ]
+        )
+        write_text_atomic(summary_path, scaffold)
 
     if args.json:
         print(json.dumps(witness, indent=2))

@@ -8,7 +8,6 @@ source "${SCRIPT_DIR}/lib.sh"
 RUN_ID=""
 RUN_DIR=""
 ENTRY_MODULE="RunSpec"
-DRAFT_REF=""
 NO_WITNESS_CHECK=0
 JSON_OUTPUT=0
 
@@ -22,7 +21,6 @@ Required:
 Options:
   --run-dir <path>        Override run directory path
   --entry <ModuleName>    Entry Lean module under artifacts/spec/ (default: RunSpec)
-  --draft-ref <path>      Optional related draft path recorded in meta.json
   --no-witness-check      Disable mandatory witness_* / *non_vacuous* check in checkmole
   --json                  Print final JSON summary to stdout
 
@@ -49,11 +47,6 @@ while [[ $# -gt 0 ]]; do
     --entry)
       [[ $# -ge 2 ]] || usage
       ENTRY_MODULE="$2"
-      shift 2
-      ;;
-    --draft-ref)
-      [[ $# -ge 2 ]] || usage
-      DRAFT_REF="$2"
       shift 2
       ;;
     --no-witness-check)
@@ -90,9 +83,6 @@ RUNNER_ARGS=(
 )
 if [[ -n "${RUN_DIR}" ]]; then
   RUNNER_ARGS+=(--run-dir "${RUN_DIR}")
-fi
-if [[ -n "${DRAFT_REF}" ]]; then
-  RUNNER_ARGS+=(--draft-ref "${DRAFT_REF}")
 fi
 if [[ "${NO_WITNESS_CHECK}" -eq 1 ]]; then
   RUNNER_ARGS+=(--no-witness-check)
