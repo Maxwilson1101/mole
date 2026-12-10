@@ -13,8 +13,7 @@ Map of content for problem-space exploration: verified protocol insights, falsif
 
 | Branch | Commit | Scope | Key Finding | Related Memory |
 | --- | --- | --- | --- | --- |
-| `exp/2026-12-10/reorg-baselines` | `348c01c` | `testbed` + `specs` + `proofs` | Live `Eth -> Cosmos` phantom mint (`+777777` retained after `anvil_reorg(depth=4)`), 6-event `TraceSpec.tla` alignment, BFS refutations for `NoPhantomDelivery` and dual-path `reorg_halt`, guarded BFS + mutation check, and unbounded Lean 4 proofs (`checkmole` 3-axiom clean). | [[phantom-execution-reorg-asymmetry]], [[reorg-halt-liveness-accountability]] |
-| `exp/2026-12-10/relayer-ism-defenses` | `16ae624` | `specs` + `proofs` | Verified no-ZK `Relayer + ISM` trade-offs across 8 audited TLC BFS runs (+2 mutation checks, up to `9.91M` distinct states) and 6 unbounded Lean 4 theorems (`checkmole` 3-axiom clean): relayer-only fixes fail, `TrustedRelayerIsm` collapses Safety to `1-of-1`, multi-reorg finality stalls breach fixed `Timelock` windows even under uncensored synchrony, and validator `reorg_halt` remains incurable by `Relayer + ISM` alone. | [[relayer-ism-no-zk-defenses]] |
+| `exp/2026-12-10/reorg-baselines` | `d06f201` | `testbed` + `specs` + `proofs` | Consolidated baseline and no-ZK `Relayer + ISM` suite: live `Eth -> Cosmos` Docker phantom mint (`+777777` retained after `anvil_reorg(depth=4)`) + 6-event `TraceSpec.tla`, 10 audited TLC checks (including `DefenseTrustedGate`, `DefenseTimelockSync`, `RefutationTimelockCensored`, and `RefutationTimelockMultiReorg`), and 4 unbounded Lean 4 theorems / 3 witnesses (`checkmole` 3-axiom clean). | [[phantom-execution-reorg-asymmetry]], [[reorg-halt-liveness-accountability]], [[relayer-ism-no-zk-defenses]] |
 
 ## Open Questions
 

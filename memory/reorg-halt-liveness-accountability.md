@@ -9,13 +9,13 @@ Once a threshold of validators has signed a pre-reorg checkpoint digest `d1` at 
 
 ## Verified Evidence
 
-Preserved on branch `exp/2026-12-10/reorg-baselines` (`348c01c`):
+Preserved on branch `exp/2026-12-10/reorg-baselines` (`d06f201`):
 
 - **Unbounded Proof** (`proofs/Experiments/ReorgBaselines.lean`): Proved `Experiments.ReorgBaselines.reorg_honest_equivocation_or_stall` over arbitrary finite `(V, t)` under `2 * t > |V| + |byzantine|` with an application-coupled non-vacuity witness on `Fin 3, t = 2, byzantine = {}`.
 - **Hyperlane v4 Implementation Paths (`reorg_halt`)**: In pinned `hyperlane-monorepo@agents-v4.0.0`, Hyperlane validators choose the halt side of the dichotomy via two concrete code paths in `submit.rs`:
   - `verify_checkpoint` ([submit.rs](../vendor/hyperlane-monorepo/rust/main/agents/validator/src/submit.rs#L1144-L1200)): detects a mismatch against previously signed checkpoint state and triggers a persistent process-wide `reorg_halt`.
   - `sign_and_submit_checkpoint` ([submit.rs](../vendor/hyperlane-monorepo/rust/main/agents/validator/src/submit.rs#L1340-L1413)): refuses conflicting index overwrite and triggers `reorg_halt`.
-- **Bounded Refutation** (`specs/HyperlaneReorgHalt.tla`, `specs/RefutationHalt.cfg`, `specs/ConflictOverwriteHalt.cfg`): Refuted `NoBridgePermanentHalt` across both code paths (8-state counterexample and companion conflict-overwrite counterexample) with `cosmosDelivered = {}` (zero phantom deliveries and zero Byzantine validators) while preserving `NoHonestEquivocation`.
+- **Bounded Refutation** (`specs/HyperlaneReorgHalt.tla`, `specs/RefutationHalt.cfg`, `specs/ConflictOverwriteHalt.cfg`): Refuted `NoBridgePermanentHalt` across both code paths (9-state counterexample in `traces/tla/halt_counterexample.json` and 10-state conflict-overwrite counterexample in `traces/tla/halt_conflict_counterexample.json`) with `cosmosDelivered = {}` (zero phantom deliveries and zero Byzantine validators) while preserving `NoHonestEquivocation`.
 
 ## Follow-Up Implication
 

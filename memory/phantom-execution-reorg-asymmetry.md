@@ -6,10 +6,10 @@ When an origin chain has probabilistic or delayed finality (Ethereum PoS) and th
 
 ## Evidence Across All Three Tiers
 
-Preserved on branch `exp/2026-12-10/reorg-baselines` (`348c01c`):
+Preserved on branch `exp/2026-12-10/reorg-baselines` (`d06f201`):
 
 - **Empirical Docker Baseline** (`testbed/scenario.sh`, `traces/trace.json`): Reproduced `PHANTOM_SAFETY_VIOLATION` on live pinned `hyperlane-monorepo@agents-v4.0.0` and `hyperlane-cosmos@v1.1.0` containers (`eth_reorg_period = 0`). Cosmos minted `+777777` synthetic tokens irreversibly before `anvil_reorg(depth=4)` erased the Ethereum origin transaction (`eth_getTransactionReceipt = null`).
-- **Bounded Model & Trace Validation** (`specs/TraceSpec.tla`, `specs/HyperlaneReorgAsymmetry.tla`, `specs/Refutation.cfg`): Validated all 6 events of the live Docker trace non-deterministically via `TraceSpec.tla` and reproduced a minimal 8-state BFS counterexample violating `NoPhantomDelivery` (`traces/tla/asymmetry_counterexample.json`).
+- **Bounded Model & Trace Validation** (`specs/TraceSpec.tla`, `specs/HyperlaneReorgAsymmetry.tla`, `specs/Refutation.cfg`): Validated all 6 events of the live Docker trace non-deterministically via `TraceSpec.tla` and reproduced a minimal 7-state BFS counterexample violating `NoPhantomDelivery` (`traces/tla/asymmetry_counterexample.json`).
 - **Unbounded Combinatorial Proof** (`proofs/Experiments/ReorgBaselines.lean`): Proved `Experiments.ReorgBaselines.phantom_execution_when_reorg_exceeds_period` for arbitrary finite validator sets `V` and thresholds `t` whenever `reorgPeriod < maxReorgDepth` (`checkmole` 3-axiom clean, application-coupled witness on `Fin 3, t = 2`).
 
 ## Verified Guard Condition and Boundary
