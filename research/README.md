@@ -36,7 +36,7 @@ Every verification run writes to its own directory under `research/runs/<run_id>
     ```
   - Do NOT add self-rating fields (`status`, `signal`) to `summary.md`. Relevance curation (marking a run as key, superseded, or low-signal) lives exclusively in `research/runs/index.md`, keeping completed run directories immutable.
   - Runner scripts MUST NOT overwrite an existing `summary.md`; they write machine outputs strictly under `artifacts/` and may only scaffold `summary.md` when absent.
-- `scenario.sh` or `run.sh`: Self-contained runnable entrypoint (`scenario.sh` for `docker_testbed`, `run.sh` for `tlc`, `lean4`, and `foundry`), keeping `scripts/` strictly reserved for reusable infrastructure.
+- `scenario.py` / `scenario.sh` or `run.sh`: Self-contained runnable entrypoint (`scenario.py` or `scenario.sh` for `docker_testbed`, `run.sh` for `tlc`, `lean4`, and `foundry`), keeping `.agents/skills/*/scripts/` and `scripts/` strictly reserved for reusable infrastructure.
 - `artifacts/`: Durable machine-generated outputs organized by `kind` (no root `meta.json`).
 - `work/`: Ephemeral scratch space (gitignored) for validator databases, Foundry caches, TLC `-metadir` state files (`work/tlc-meta/`), and per-run Lean `.olean` outputs (`work/olean/`).
 
@@ -60,10 +60,10 @@ For `kind: docker_testbed`, `artifacts/` uses these paths:
 - `artifacts/addresses/`: Deployed contract and chain metadata (`eth.json`, `cosmos.json`).
 - `artifacts/configs/`: Generated Hyperlane v4 Validator and Relayer JSON configs.
 - `artifacts/signatures/`: Validator checkpoint signature files collected during the run.
-- `artifacts/trace.json`: Structured execution trace validated by `scripts/capture_trace.py --validate`.
+- `artifacts/trace.json`: Structured execution trace validated by `.agents/skills/docker-testbed/scripts/capture_trace.py --validate`.
 - `artifacts/logs/`: Plain-text per-service container logs exported via `docker compose logs --no-color` (gitignored).
 
-For `kind: lean4`, `artifacts/` uses these paths (produced and audited by `scripts/run_lean.sh --run-id <run_id>`):
+For `kind: lean4`, `artifacts/` uses these paths (produced and audited by `uv run .agents/skills/lean4-verify/scripts/run_lean.py --run-id <run_id>`):
 
 - `artifacts/spec/`: Self-contained Lean source files (`RunSpec.lean` plus optional helpers) importing shared `MoleCore` from `formal/lean/core/`.
 - `artifacts/source_map.json`: Maps modeled definitions and theorems to pinned `vendor/` file paths and line ranges.
@@ -71,7 +71,7 @@ For `kind: lean4`, `artifacts/` uses these paths (produced and audited by `scrip
 - `artifacts/witness.json`: Machine-readable verification and runtime summary (`run_id`, `kind`, `status`, `reason`, `entry_module`, `theorems`, `witnesses`, `source_map_valid`, `git_sha`, `params`, `started_at`, `finished_at`, `duration_sec`, `exit_code`).
 - `artifacts/output.log`: Raw `lean` build and `checkmole` output.
 
-For `kind: tlc`, `artifacts/` uses these paths (produced and audited by `scripts/run_tla.sh`):
+For `kind: tlc`, `artifacts/` uses these paths (produced and audited by `uv run .agents/skills/tla-verify/scripts/run_tla.py`):
 
 - `artifacts/spec/`: Frozen `.tla` specification module(s), `.cfg` model file(s), optional `mutation.cfg`, and optional `TraceSpec.tla` / `TraceSpec.cfg`.
 - `artifacts/source_map.json`: Maps modeled state variables, actions, and invariants to pinned `vendor/` file paths and line ranges.
@@ -86,5 +86,5 @@ For `kind: foundry`, `artifacts/` should contain `artifacts/spec/`, `artifacts/o
 Validate frontmatter, `[[wikilinks]]`, and `research/runs/index.md` coverage with:
 
 ```bash
-uv run scripts/lint_research.py
+uv run .agents/skills/research-curate/scripts/lint_research.py
 ```
