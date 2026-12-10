@@ -23,6 +23,7 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[4]
 COMPOSE_FILE = REPO_ROOT / "docker-compose.yml"
 KEYS_FILE = REPO_ROOT / "docker" / "testbed_keys.json"
+LOCAL_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
 
 def die(msg: str, code: int = 1) -> None:
@@ -472,7 +473,7 @@ def enroll_eth_router_on_cosmos(
     url = f"{cosmos_rest_url.rstrip('/')}/cosmos/tx/v1beta1/txs/{tx_hash}"
     for _ in range(30):
         try:
-            with urllib.request.urlopen(url, timeout=3) as resp:
+            with LOCAL_OPENER.open(url, timeout=3) as resp:
                 body = json.loads(resp.read().decode("utf-8"))
             tx_resp = body.get("tx_response", {})
             code = int(tx_resp.get("code", 0))
@@ -791,7 +792,7 @@ def cmd_balance(args: argparse.Namespace) -> None:
     if not rest_url:
         die(f"cosmosRest missing in {run_dir / 'artifacts' / 'endpoints.json'}.")
     url = f"{rest_url.rstrip('/')}/cosmos/bank/v1beta1/balances/{args.address}"
-    with urllib.request.urlopen(url, timeout=5) as resp:
+    with LOCAL_OPENER.open(url, timeout=5) as resp:
         data = json.loads(resp.read().decode("utf-8"))
     for bal in data.get("balances", []):
         if bal.get("denom") == args.denom:

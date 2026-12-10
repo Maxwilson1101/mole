@@ -24,6 +24,7 @@ REQUIRED_EVENT_FIELDS = {
     "reorg_depth",
     "ism_verdict",
 }
+LOCAL_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
 
 def eth_rpc(method: str, params: list, url: str) -> str:
@@ -33,12 +34,12 @@ def eth_rpc(method: str, params: list, url: str) -> str:
     req = urllib.request.Request(
         url, data=payload, headers={"Content-Type": "application/json"}
     )
-    with urllib.request.urlopen(req, timeout=5) as resp:
+    with LOCAL_OPENER.open(req, timeout=5) as resp:
         return json.loads(resp.read().decode())["result"]
 
 
 def cosmos_height(rpc_base: str) -> int:
-    with urllib.request.urlopen(f"{rpc_base.rstrip('/')}/status", timeout=5) as resp:
+    with LOCAL_OPENER.open(f"{rpc_base.rstrip('/')}/status", timeout=5) as resp:
         data = json.loads(resp.read().decode())
     return int(data["result"]["sync_info"]["latest_block_height"])
 
