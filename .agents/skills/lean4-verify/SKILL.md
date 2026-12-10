@@ -21,18 +21,18 @@ Use Lean 4 (`v4.35.0` + `Mathlib4 v4.35.0` + `MoleCore`) natively via `elan` und
 
 1. **Bootstrap Mathlib cache if missing**:
    ```bash
-   bash scripts/setup_lean.sh
+   bash scripts/setup.sh --only lean
    ```
 
 2. **Author per-run specification and provenance map**:
-   - Place self-contained Lean modules under `research/runs/<run_id>/artifacts/spec/` with entry module `RunSpec.lean` and add a self-contained `research/runs/<run_id>/run.sh` calling `scripts/run_lean.sh`. Outside verification gates, agents MAY organize helper lemmas, namespaces, and comments freely.
+   - Place self-contained Lean modules under `research/runs/<run_id>/artifacts/spec/` with entry module `RunSpec.lean` and add a self-contained `research/runs/<run_id>/run.sh` calling `.agents/skills/lean4-verify/scripts/run_lean.py`. Outside verification gates, agents MAY organize helper lemmas, namespaces, and comments freely.
    - Anchor modeled definitions and claims to exact pinned `vendor/` file paths and line ranges in `research/runs/<run_id>/artifacts/source_map.json`.
 
 3. **Compile and kernel-audit**:
    ```bash
-   bash scripts/run_lean.sh --run-id <run_id> --entry RunSpec
+   uv run .agents/skills/lean4-verify/scripts/run_lean.py --run-id <run_id> --entry RunSpec
    ```
-   - `run_lean.sh` compiles into gitignored `work/olean/`, executes `checkmole`, writes machine outputs exclusively under `artifacts/` (`witness.json`, `axiom_audit.json`, `output.log`), and MUST NOT overwrite an existing `summary.md`.
+   - `run_lean.py` compiles into gitignored `work/olean/`, executes `checkmole`, writes machine outputs exclusively under `artifacts/` (`witness.json`, `axiom_audit.json`, `output.log`), and MUST NOT overwrite an existing `summary.md`.
    - Exit codes: `0` (accepted), `1` (rejected), `3` (infra fault).
 
 4. **Author `research/runs/<run_id>/summary.md`**:

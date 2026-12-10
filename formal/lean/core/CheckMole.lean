@@ -3,7 +3,7 @@ import Lean
 /-!
 # CheckMole: Reproducible Kernel-Level Verifier for Mole Lean 4 Runs
 
-Compiled executable (`lake build checkmole`) run by `scripts/run_lean.sh`:
+Compiled executable (`lake build checkmole`) run by `.agents/skills/lean4-verify/scripts/run_lean.py`:
 
   checkmole <ModuleName> [--no-witness-check]
 

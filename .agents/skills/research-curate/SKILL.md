@@ -26,6 +26,6 @@ Maintain `research/runs/index.md` and `research/memory/` as concise, progressive
 
 4. **Run deterministic lint**:
    ```bash
-   uv run scripts/lint_research.py
+   uv run .agents/skills/research-curate/scripts/lint_research.py
    ```
-   Agents MUST run `scripts/lint_research.py` and resolve all reported frontmatter, wikilink, or index-coverage errors before finishing.
+   Agents MUST run `.agents/skills/research-curate/scripts/lint_research.py` and resolve all reported frontmatter, wikilink, or index-coverage errors before finishing.

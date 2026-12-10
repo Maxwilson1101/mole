@@ -18,16 +18,16 @@ Use TLA+ and TLC (`formal/tla/tla2tools.jar` + `CommunityModules-deps.jar`) for 
 
 1. **Bootstrap JARs if missing**:
    ```bash
-   bash scripts/setup_tla.sh
+   bash scripts/setup.sh --only tla
    ```
 
 2. **Stage frozen inputs inside the run directory**:
-   - Place `.tla` and `.cfg` files under `research/runs/<run_id>/artifacts/spec/` and add a self-contained `research/runs/<run_id>/run.sh` wrapper invoking `scripts/run_tla.sh`.
+   - Place `.tla` and `.cfg` files under `research/runs/<run_id>/artifacts/spec/` and add a self-contained `research/runs/<run_id>/run.sh` wrapper invoking `.agents/skills/tla-verify/scripts/run_tla.py`.
    - Every run MUST include `research/runs/<run_id>/artifacts/source_map.json` mapping modeled state variables, actions, and invariants to exact `vendor/` file paths and line ranges.
 
 3. **Run audited SANY + TLC verification**:
    ```bash
-   bash scripts/run_tla.sh \
+   uv run .agents/skills/tla-verify/scripts/run_tla.py \
      --run-id <run_id> \
      --spec artifacts/spec/<Spec>.tla \
      --cfg artifacts/spec/<Model>.cfg \
@@ -36,7 +36,7 @@ Use TLA+ and TLC (`formal/tla/tla2tools.jar` + `CommunityModules-deps.jar`) for 
    ```
    - Passing `bfs` + `bounded_check` runs MUST supply `--mutation-cfg artifacts/spec/mutation.cfg` for the sabotage non-vacuity check.
    - For `trace` validation against a Docker `artifacts/trace.json`, pass `--trace-json <path>` (exported via `IOEnv.TRACE_PATH`); agents SHOULD write a non-deterministic `TraceSpec.tla` using `Json` (`JsonDeserialize` / `ndJsonDeserialize`) to absorb unobserved internal steps inside TLC rather than external log-stitching scripts.
-   - `run_tla.sh` writes machine outputs exclusively under `artifacts/` (`witness.json`, `output.log`, and `counterexample.json` on exit `11`/`12`/`13`) and MUST NOT overwrite an existing `summary.md`.
+   - `run_tla.py` writes machine outputs exclusively under `artifacts/` (`witness.json`, `output.log`, and `counterexample.json` on exit `11`/`12`/`13`) and MUST NOT overwrite an existing `summary.md`.
    - Exit codes: `0` (accepted), `1` (rejected by anti-slop gate), `3` (infra or SANY fault).
 
 4. **Author `research/runs/<run_id>/summary.md`**:
