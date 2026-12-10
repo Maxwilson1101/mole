@@ -17,6 +17,12 @@ Use Lean 4 (`v4.35.0` + `Mathlib4 v4.35.0` + `MoleCore`) natively via `elan` und
 - Agents MAY introduce `VCVio` in a separate sibling workspace (`formal/lean/vcvio/`, never inside `core/`) only when a claim requires quantitative probabilistic bounds.
 - Agents MUST NOT introduce ZK/SNARK libraries (`ArkLib`, `CompPoly`), as ZK light-client ISMs are outside Mole's Multisig scope.
 
+## Demo Layout
+
+- Reference the starter layout in [assets/template/](assets/template/) (`README.md`, `Makefile`, `source_map.json`).
+- Keep authored files (`README.md`, `Makefile`, `spec/`, `source_map.json`) at the run root and machine outputs strictly under `artifacts/` so `make clean && make` reproduces the run cleanly.
+- Demo `Makefile`s MUST invoke native `lake` / `lean` / `checkmole` directly and MUST NOT hardcode paths back into `.agents/skills/`.
+
 ## Workflow
 
 1. **Bootstrap Mathlib cache if missing**:
@@ -24,24 +30,27 @@ Use Lean 4 (`v4.35.0` + `Mathlib4 v4.35.0` + `MoleCore`) natively via `elan` und
    bash scripts/setup.sh --only lean
    ```
 
-2. **Author per-run specification and provenance map**:
-   - Place self-contained Lean modules under `research/runs/<run_id>/artifacts/spec/` with entry module `RunSpec.lean` and add a self-contained `research/runs/<run_id>/run.sh` calling `.agents/skills/lean4-verify/scripts/run_lean.py`. Outside verification gates, agents MAY organize helper lemmas, namespaces, and comments freely.
-   - Anchor modeled definitions and claims to exact pinned `vendor/` file paths and line ranges in `research/runs/<run_id>/artifacts/source_map.json`.
+2. **Author specification and run native Lean + `checkmole` via `Makefile`**:
+   - Place self-contained Lean modules under `research/runs/<run_id>/spec/` with entry module `RunSpec.lean` (place any helper modules under `spec/RunSpec/` so `checkmole` replays them as `RunSpec.*` project modules, compiling them before `RunSpec.lean` in `Makefile`). Outside verification gates, agents MAY organize helper lemmas, namespaces, and comments freely.
+   - Anchor modeled definitions and claims to exact pinned `vendor/` file paths and line ranges in `research/runs/<run_id>/source_map.json`.
+   - Add a self-contained `research/runs/<run_id>/Makefile` compiling `.olean`s into `mktemp -d` and invoking `checkmole`, then run:
+     ```bash
+     make -C research/runs/<run_id>
+     ```
 
-3. **Compile and kernel-audit**:
+3. **Audit verdict, provenance, and `source_map.json` with `audit_lean.py`**:
    ```bash
-   uv run .agents/skills/lean4-verify/scripts/run_lean.py --run-id <run_id> --entry RunSpec
+   uv run .agents/skills/lean4-verify/scripts/audit_lean.py --run-id <run_id> --entry RunSpec
    ```
-   - `run_lean.py` compiles into gitignored `work/olean/`, executes `checkmole`, writes machine outputs exclusively under `artifacts/` (`witness.json`, `axiom_audit.json`, `output.log`), and MUST NOT overwrite an existing `summary.md`.
-   - Exit codes: `0` (accepted), `1` (rejected), `3` (infra fault).
+   - `audit_lean.py` is a pure auditor: it verifies artifact freshness (`spec/` and `MoleCore` mtime <= `artifacts/checkmole.json`), checks the `checkmole` verdict, 3-axiom allowlist, witness coupling, and `source_map.json`, computes SHA-256 provenance, writes `artifacts/axiom_audit.json` and `artifacts/witness.json`, and NEVER modifies `README.md`.
+   - Exit codes: `0` (accepted), `1` (rejected), `3` (missing artifact/infra fault).
 
-4. **Author `research/runs/<run_id>/summary.md`**:
-   - `summary.md` MUST use the four-field YAML frontmatter (`id`, `kind: lean4`, `date`, `tags`) without `status` or `signal`.
-   - `summary.md` SHOULD summarize proved theorems, non-vacuity witnesses, path-anchored `[[wikilinks]]`, and a deep-dive pointer table into `artifacts/` and `vendor/`.
-
+4. **Author `research/runs/<run_id>/README.md`**:
+   - `README.md` MUST use the four-field YAML frontmatter (`id`, `kind: lean4`, `date`, `tags`) without `status` or `signal`.
+   - `README.md` SHOULD summarize proved theorems, non-vacuity witnesses, reproduce command (`make -C research/runs/<run_id>`), path-anchored `[[wikilinks]]`, and a directory map into `spec/`, `artifacts/`, and `vendor/`.
 ## Redlines
 
-- Exported proofs MUST contain zero `sorry`, zero `admit`, zero user-declared global `axiom`, zero `native_decide`, and zero `unsafe` or `partial` definitions. Cryptographic assumptions MUST be passed as explicit `structure` parameters (`MoleCore.Crypto.Assumptions`) rather than global axioms.
+- Exported proofs MUST contain zero `sorry`, zero `admit`, zero user-declared global `axiom`, zero `native_decide`, and zero `unsafe` or `partial` definitions. Cryptographic assumptions MUST be passed as explicit `structure` parameters (from `MoleCore.Crypto.Assumptions`, e.g., `SignatureAssumptions`) rather than global axioms.
 - Every verified theorem and witness MUST depend only on the strict 3-axiom allowlist (`propext`, `Classical.choice`, `Quot.sound`) confirmed by `checkmole` kernel replay.
 - Every run MUST include at least one `witness_*` theorem audited by `checkmole` (unless invoking `--no-witness-check` on a pure helper module) satisfying all four non-vacuity criteria:
   1. **Application Coupling**: `witness_*` MUST instantiate concrete inputs and explicitly invoke the main theorem so the kernel verifies the dependency edge; dummy witnesses such as `theorem witness_ok : True := trivial` MUST NOT be used.
