@@ -1,12 +1,18 @@
+# Toolchain & build caches
 vendor/.svm-cache/
-docker/eth/out/
-docker/eth/cache/
-docker/eth/broadcast/
-research/runs/*
-!research/runs/.gitkeep
-research/memory/*
-!research/memory/.gitkeep
-formal/lean/*/.lake/
+tools/tla/*.jar
+proofs/.lake/
+testbed/eth/out/
+testbed/eth/cache/
+testbed/eth/broadcast/
+
+# Ephemeral testbed runtime & verbose logs
+testbed/.runtime/
+traces/**/*.log
+traces/*.log
+specs/*_TTrace_*
+
+# OS & Python
 .DS_Store
 __pycache__/
 *.pyc

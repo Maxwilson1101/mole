@@ -1,0 +1,25 @@
+{
+  "vendor-guard": {
+    "PreToolUse": [
+      {
+        "matcher": "write_file|edit_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 ./hooks/vendor_guard.py",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  },
+  "memory-lint": {
+    "Stop": [
+      {
+        "type": "command",
+        "command": "python3 ./hooks/memory_lint.py --hook",
+        "timeout": 15
+      }
+    ]
+  }
+}

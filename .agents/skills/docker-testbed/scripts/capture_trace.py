@@ -142,7 +142,7 @@ def main() -> None:
     parser.add_argument(
         "--signatures-dir",
         default="",
-        help="Directory holding validator checkpoint signatures (default: sibling signatures/ dir)",
+        help="Directory holding validator checkpoint signatures (default: testbed/.runtime/signatures)",
     )
     parser.add_argument(
         "--latest-link",
@@ -184,7 +184,8 @@ def main() -> None:
         if args.signatures_dir:
             sig_root = Path(args.signatures_dir)
         else:
-            sig_root = out_path.parent / "signatures"
+            repo_root = Path(__file__).resolve().parents[4]
+            sig_root = repo_root / "testbed" / ".runtime" / "signatures"
         for ev in collect_checkpoints(sig_root):
             append_event(out_path, args.scenario, ev)
 

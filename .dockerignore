@@ -2,4 +2,4 @@
 !vendor/hyperlane-cosmos
 !vendor/hyperlane-cosmos/**
 vendor/hyperlane-cosmos/.git
-!docker/cosmos/entrypoint.sh
+!testbed/cosmos/entrypoint.sh

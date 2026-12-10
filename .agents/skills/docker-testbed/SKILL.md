@@ -7,57 +7,45 @@ description: >-
 
 # Docker Testbed Verification Skill
 
-Run self-contained empirical experiments against pinned `hyperlane-monorepo@agents-v4.0.0` (Anvil Ethereum PoS + Hyperlane v4 agents) and `hyperlane-cosmos@v1.1.0` (CometBFT `hypd`) containers.
+Run empirical experiments on the branch's single isolated Ethereum PoS + Cosmos PBFT Hyperlane testbed (`testbed/`).
 
 ## Scope
 
-- Agents SHOULD use this skill when ground-truth runtime behavior, live validator/relayer logs, or real contract execution traces are needed, rather than bounded state-space checking (`tla-verify`) or unbounded proofs (`lean4-verify`).
-
-## Demo Layout
-
-- Reference the starter layout in [assets/template/](assets/template/) (`.env`, `README.md`, `scenario.sh`).
-- Keep authored files (`.env`, `README.md`, `scenario.sh` or `scenario.py`, plus optional `compose.override.yml`) at the run root and machine outputs strictly under `artifacts/`.
-- Demo scripts MUST NOT hardcode paths back into `.agents/skills/`; use native `docker compose` commands for container execution and port lookup.
+- Agents SHOULD use this skill when live validator/relayer behavior, real contract execution, or empirical `traces/trace.json` evidence is needed.
+- A branch MUST maintain at most one active testbed scenario under `testbed/` (`testbed/.env`, `testbed/scenario.sh`, optional `testbed/compose.override.yml`).
 
 ## Workflow
 
-All `docker compose` commands run from the repository root against root `docker-compose.yml`, parameterized per run via `--env-file research/runs/<run_id>/.env` (which sets `COMPOSE_PROJECT_NAME`, `RUN_DIR`, `ETH_REORG_PERIOD`, and `COSMOS_REORG_PERIOD`).
-
-1. **Start an isolated testbed**:
-   ```bash
-   docker compose --env-file .env --env-file research/runs/<run_id>/.env up -d --wait
-   ```
-   - `docker-compose.yml` natively orchestrates `init-dirs` -> `eth-pos` + `cosmos-pbft` (healthy) -> `init-eth` (Foundry contract deploy + `DeploySmoke`) -> `init-bridge` (`docker/init_bridge.py`: Cosmos router enrollment, 7 Hyperlane v4 agent configs, `artifacts/runtime.json`) -> all 7 Hyperlane agents.
-   - Ephemeral validator DBs live inside each container's `/tmp/db` and Foundry build caches live in Compose named volumes isolated per `COMPOSE_PROJECT_NAME` (never inside `<run_id>/work/`).
-   - Agents MAY start a subset of services directly (`up -d --wait eth-pos` or `up -d --wait init-bridge`), pass ad-hoc env vars (`RUN_DIR=./research/runs/<id> ETH_REORG_PERIOD=0 docker compose -p mole-<id> up -d --wait`), or layer a run-specific override (`-f docker-compose.yml -f research/runs/<run_id>/compose.override.yml`).
+1. **Configure and start the isolated testbed**:
+   - Adjust `ETH_REORG_PERIOD`, `COSMOS_REORG_PERIOD`, or `COMPOSE_PROJECT_NAME` in `testbed/.env` as needed (keep host ports set to `0` for dynamic loopback binding).
+   - Start all services via root `Makefile`:
+     ```bash
+     make testbed-up
+     ```
+   - Ephemeral container runtime outputs (`addresses/`, `configs/`, `signatures/`, `logs/`, `runtime.json`) live in gitignored `testbed/.runtime/`; validator DBs live in container `/tmp/db` and Foundry caches in Compose named volumes.
 
 2. **Execute the scenario and capture structured traces**:
-   - Query dynamic loopback host ports via `docker compose --env-file .env --env-file research/runs/<run_id>/.env port <service> <port>` and invoke chain CLIs via `docker compose ... exec -T eth-pos cast ...` or `exec -T cosmos-pbft hypd ...`.
-   - Run the self-contained demo script (`bash research/runs/<run_id>/scenario.sh`), or explore interactively and invoke the skill tool `.agents/skills/docker-testbed/scripts/capture_trace.py` to record and validate `artifacts/trace.json`:
+   - Query dynamic host ports with `docker compose -f testbed/docker-compose.yml port <service> <port>` and invoke chain CLIs via `docker compose -f testbed/docker-compose.yml exec -T eth-pos cast ...` or `exec -T cosmos-pbft hypd ...`.
+   - Run [scripts/capture_trace.py](./scripts/capture_trace.py) (execute directly; do not load into context unless debugging) to record and validate `traces/trace.json`:
      ```bash
-     uv run .agents/skills/docker-testbed/scripts/capture_trace.py --validate research/runs/<run_id>/artifacts/trace.json
+     uv run .agents/skills/docker-testbed/scripts/capture_trace.py --validate traces/trace.json
      ```
-   - When a scenario supports optional trace hooks (e.g. `CAPTURE_TRACE_CMD`), agents MAY pass `CAPTURE_TRACE_CMD="uv run .agents/skills/docker-testbed/scripts/capture_trace.py"` so pre-reorg and post-reorg snapshots are recorded automatically without coupling `scenario.sh` to `.agents/`.
+   - Pass `CAPTURE_TRACE_CMD="uv run .agents/skills/docker-testbed/scripts/capture_trace.py"` when executing `bash testbed/scenario.sh` so `testbed/scenario.sh` stays decoupled from `.agents/skills/`.
 
-3. **Export logs and tear down containers**:
+3. **Export logs if needed and tear down**:
    ```bash
-   docker compose --env-file .env --env-file research/runs/<run_id>/.env logs --no-color > research/runs/<run_id>/artifacts/logs/compose.log
-   docker compose --env-file .env --env-file research/runs/<run_id>/.env down -v
+   make testbed-logs
+   make testbed-down
    ```
-   Agents MUST run `down -v` after capturing artifacts and logs so isolated networks and ephemeral named volumes are removed cleanly.
-
-4. **Author `research/runs/<run_id>/README.md`**:
-   - `README.md` MUST include the four-field YAML frontmatter (`id`, `kind: docker_testbed`, `date`, `tags`) without `status` or `signal` fields.
-   - `README.md` SHOULD summarize the claim, root `docker compose` reproduce commands, concrete observed metrics, path-anchored `[[wikilinks]]`, and a directory map into `artifacts/` and `vendor/`.
-   - Scenario scripts MUST NOT create or overwrite `README.md`.
+   Agents MUST run `make testbed-down` (`down -v`) once artifacts are captured so isolated networks and ephemeral volumes are removed cleanly.
 
 ## Redlines
 
-- Agents MUST NOT modify files inside `vendor/` submodules (mounted `:ro` in containers).
 - Scenarios MUST NOT hardcode container names, static host ports, global Docker networks, or `.agents/skills/` paths.
-- Ephemeral validator DBs and Foundry caches MUST stay inside containers / Compose named volumes (never inside `<run_id>/work/`), and exported container logs MUST stay inside `artifacts/logs/`.
-- If authoring a Bash `scenario.sh`, agents MUST run `shellcheck -x -P SCRIPTDIR research/runs/<run_id>/scenario.sh` and resolve all warnings before finishing.
+- Keep only `traces/trace.json` tracked in git on preserved branches; verbose logs and `testbed/.runtime/` MUST stay gitignored.
+- If authoring a Bash `testbed/scenario.sh`, agents MUST run `shellcheck -x -P SCRIPTDIR testbed/scenario.sh` and resolve all warnings.
 
 ## Gotchas
 
-- `anvil_reorg` irreversibly discards pre-reorg blocks and receipts on `eth-pos`; when capturing traces for a reorg experiment, invoke `capture_trace.py` BEFORE triggering `anvil_reorg` and again AFTER.
+- `anvil_reorg` irreversibly discards pre-reorg blocks and receipts on `eth-pos`; always capture a trace snapshot BEFORE invoking `anvil_reorg` and again AFTER.
+- Loopback HTTP requests inside Python scripts MUST bypass host `HTTP_PROXY` (`ProxyHandler({})`), and `curl` calls SHOULD pass `--noproxy '*'`.

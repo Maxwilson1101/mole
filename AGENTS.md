@@ -1,7 +1,5 @@
 Read [README.md](README.md) for the research objective, protocol scope, and core invariants.
 
-Start from [research/memory/index.md](research/memory/index.md) and [research/runs/index.md](research/runs/index.md) to orient on verified insights, key runs, and open questions before diving into individual runs or artifacts.
+Start from [memory/index.md](memory/index.md) to orient on verified insights, preserved experiment branches, and open questions.
 
-Follow [research/README.md](research/README.md) for the `research/{runs,memory}` layout, run `README.md` frontmatter, and path-anchored `[[wikilinks]]`.
-
-Treat pinned submodules under `vendor/` as strictly read-only baselines.
+Use `main` as a clean monorepo starter and isolate exploratory work on `exp/YYYY-MM-DD/<slug>` git branches; combine `testbed/` (at most one active testbed per branch), `specs/`, `proofs/`, and `traces/` as needed.

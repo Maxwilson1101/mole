@@ -14,7 +14,7 @@ The research MUST answer two core questions across both cross-chain directions (
 - **Origin and Destination Chains**: Bidirectional messaging between Ethereum PoS (reorg-capable head, probabilistic/epoch finality) and Cosmos PBFT (CometBFT 1-block instant finality, irreversible execution).
 - **On-Chain Default Multisig ISMs**: Hyperlane's default Multisig ISM family (`MerkleRootMultisigIsm` and `MessageIdMultisigIsm`) across Solidity (`hyperlane-monorepo`) and Cosmos SDK native `x/core` (`hyperlane-cosmos`). Alternative paradigms such as ZK light-client ISMs are explicitly out of scope.
 - **Off-Chain Agent Logic**: Hyperlane Validator finality confirmation (`reorgPeriod`, checkpoint indexing, local DB index tracking, signing, and announcement) and Relayer metadata assembly and delivery semantics.
-- **Pinned Upstream Baselines**: All source-level citations and testbed deployments MUST anchor to `hyperlane-xyz/hyperlane-monorepo@agents-v4.0.0` (`229da1a110ab0fb04eb73acce37d0870adc71122`) and `bcp-innovations/hyperlane-cosmos@v1.1.0` (`2b72ff4a1ded6868540c30a1afabdb18024e7134`), pinned as Git submodules in [.gitmodules](./.gitmodules), with digest-pinned container images in [.env](./.env).
+- **Pinned Upstream Baselines**: All source-level citations and testbed deployments MUST anchor to `hyperlane-xyz/hyperlane-monorepo@agents-v4.0.0` (`229da1a110ab0fb04eb73acce37d0870adc71122`) and `bcp-innovations/hyperlane-cosmos@v1.1.0` (`2b72ff4a1ded6868540c30a1afabdb18024e7134`), pinned as Git submodules in [.gitmodules](./.gitmodules), with digest-pinned container images in [testbed/.env](./testbed/.env).
 
 ## Necessary Properties (Invariants)
 
