@@ -43,7 +43,7 @@ contract DeployHyperlane is Script {
     }
 
     function run() external {
-        string memory keysJson = vm.readFile("../../scripts/testbed_keys.json");
+        string memory keysJson = vm.readFile("../testbed_keys.json");
         uint256 deployerPk = vm.parseJsonUint(keysJson, ".eth.deployer.privateKey");
 
         // Validators signing checkpoints originating on Cosmos (sorted ascending)

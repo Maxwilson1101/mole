@@ -38,7 +38,7 @@ contract DeploySmoke is Script {
 
     function run() external {
         string memory addrJson = vm.readFile("../../runtime/addresses/eth.json");
-        string memory keysJson = vm.readFile("../../scripts/testbed_keys.json");
+        string memory keysJson = vm.readFile("../testbed_keys.json");
 
         Env memory e = Env({
             deployer: vm.parseJsonAddress(addrJson, ".deployer"),

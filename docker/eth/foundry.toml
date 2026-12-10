@@ -11,7 +11,7 @@ optimizer = true
 optimizer_runs = 10000
 fs_permissions = [
     { access = "read-write", path = "../../runtime" },
-    { access = "read", path = "../../scripts" },
+    { access = "read", path = "../testbed_keys.json" },
 ]
 remappings = [
     "hyperlane/=../../vendor/hyperlane-monorepo/solidity/contracts/",

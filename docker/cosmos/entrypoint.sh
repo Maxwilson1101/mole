@@ -4,7 +4,7 @@ set -euo pipefail
 HOME_DIR="${HYPD_HOME:-/home/foundry/.hypd}"
 CHAIN_ID="hyperlane-local"
 COSMOS_DOMAIN="133717"
-KEYS_FILE="/scripts/testbed_keys.json"
+KEYS_FILE="/config/testbed_keys.json"
 OUT_FILE="/runtime/addresses/cosmos.json"
 LOG_FILE="/tmp/hypd.log"
 TX_FLAGS=(

@@ -63,7 +63,7 @@ services:
       - "127.0.0.1:${COSMOS_REST_HOST_PORT:-0}:1317"
       - "127.0.0.1:${COSMOS_GRPC_HOST_PORT:-0}:9090"
     volumes:
-      - ./scripts:/scripts:ro
+      - ./docker/testbed_keys.json:/config/testbed_keys.json:ro
       - ${RUN_DIR:-/tmp/mole-run}/artifacts:/runtime
     logging: *default-logging
     networks:
@@ -81,7 +81,7 @@ services:
     working_dir: /workspace/docker/eth
     volumes:
       - ./vendor:/workspace/vendor:ro
-      - ./scripts:/workspace/scripts:ro
+      - ./docker/testbed_keys.json:/workspace/docker/testbed_keys.json:ro
       - ./docker/eth/foundry.toml:/workspace/docker/eth/foundry.toml:ro
       - ./docker/eth/src:/workspace/docker/eth/src:ro
       - ./docker/eth/script:/workspace/docker/eth/script:ro
