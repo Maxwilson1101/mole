@@ -12,11 +12,11 @@ Maintain `research/runs/index.md` and `research/memory/` as concise, progressive
 ## Workflow
 
 1. **Inspect recent or unindexed runs**:
-   - Read `research/runs/index.md`, `research/memory/index.md`, and the `summary.md` of any new or unindexed run under `research/runs/`.
-   - Agents SHOULD open files under `artifacts/` only when verifying specific metrics, theorem names, or `vendor/` anchors.
+   - Read `research/runs/index.md`, `research/memory/index.md`, and the `README.md` of any new or unindexed run under `research/runs/`.
+   - Agents SHOULD open files under `spec/` or `artifacts/` only when verifying specific metrics, theorem names, or `vendor/` anchors.
 
 2. **Curate `research/runs/index.md`**:
-   - Completed `research/runs/<run_id>/` directories MUST remain immutable; agents MUST NOT add retrospective `status` or `signal` fields to old `summary.md` files.
+   - Completed `research/runs/<run_id>/` directories MUST remain immutable; agents MUST NOT add retrospective `status` or `signal` fields to old `README.md` files.
    - `research/runs/index.md` MUST list every run directory under either **Key Runs** (authoritative baselines and findings) or **Superseded or Low-Signal Runs** (with a one-line skip rationale such as `smoke test only` or `superseded by [[runs/...]]`).
 
 3. **Distill verified knowledge into `research/memory/`**:

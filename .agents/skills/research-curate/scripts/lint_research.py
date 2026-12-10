@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import argparse
 import re
+import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -93,11 +95,11 @@ def resolve_wikilink(
         rest = target[len("runs/") :]
         if rest in {"index", "index.md"}:
             return research_dir / "runs" / "index.md", None
-        if rest.endswith(("/summary", "/summary.md")):
+        if rest.count("/") == 1 and rest.endswith(("/README", "/README.md")):
             run_id = rest.split("/", 1)[0]
-            return research_dir / "runs" / run_id / "summary.md", None
+            return research_dir / "runs" / run_id / "README.md", None
         if "/" not in rest:
-            return research_dir / "runs" / rest / "summary.md", None
+            return research_dir / "runs" / rest / "README.md", None
         return (
             None,
             f"unsupported runs wikilink format '{target}' (use [[runs/<run_id>]])",
@@ -160,6 +162,28 @@ def lint_research(repo_root: Path) -> list[str]:
             errors.append(
                 f"{run_dir.relative_to(repo_root)}: legacy meta.json must be removed"
             )
+        if (run_dir / "summary.md").exists():
+            errors.append(
+                f"{run_dir.relative_to(repo_root)}: legacy summary.md must be renamed to README.md"
+            )
+        if (run_dir / "work").exists():
+            errors.append(
+                f"{run_dir.relative_to(repo_root)}: ephemeral work/ directory must not live inside run dir"
+            )
+
+        makefile_path = run_dir / "Makefile"
+        if makefile_path.is_file() and shutil.which("make"):
+            mk_res = subprocess.run(
+                ["make", "-n", "-C", str(run_dir)],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            if mk_res.returncode != 0:
+                detail = (mk_res.stderr or mk_res.stdout).strip().splitlines()[:2]
+                errors.append(
+                    f"{makefile_path.relative_to(repo_root)}: make -n failed ({'; '.join(detail)})"
+                )
 
         artifacts_dir = run_dir / "artifacts"
         if not artifacts_dir.is_dir():
@@ -167,44 +191,43 @@ def lint_research(repo_root: Path) -> list[str]:
                 f"{run_dir.relative_to(repo_root)}: missing artifacts/ directory"
             )
 
-        summary_path = run_dir / "summary.md"
-        if not summary_path.is_file():
-            errors.append(f"{run_dir.relative_to(repo_root)}: missing summary.md")
+        readme_path = run_dir / "README.md"
+        if not readme_path.is_file():
+            errors.append(f"{run_dir.relative_to(repo_root)}: missing README.md")
         else:
-            fm, fm_errors = parse_frontmatter(summary_path)
+            fm, fm_errors = parse_frontmatter(readme_path)
             errors.extend(fm_errors)
             if fm is not None:
                 keys = set(fm.keys())
                 missing = sorted(REQUIRED_FRONTMATTER_KEYS - keys)
                 if missing:
                     errors.append(
-                        f"{summary_path.relative_to(repo_root)}: missing frontmatter keys {missing}"
+                        f"{readme_path.relative_to(repo_root)}: missing frontmatter keys {missing}"
                     )
                 forbidden = sorted(FORBIDDEN_FRONTMATTER_KEYS & keys)
                 if forbidden:
                     errors.append(
-                        f"{summary_path.relative_to(repo_root)}: forbidden self-rating keys {forbidden}"
+                        f"{readme_path.relative_to(repo_root)}: forbidden self-rating keys {forbidden}"
                     )
                 if fm.get("id") != run_id:
                     errors.append(
-                        f"{summary_path.relative_to(repo_root)}: frontmatter id {fm.get('id')!r} != dir '{run_id}'"
+                        f"{readme_path.relative_to(repo_root)}: frontmatter id {fm.get('id')!r} != dir '{run_id}'"
                     )
                 kind = fm.get("kind")
                 if kind not in VALID_KINDS:
                     errors.append(
-                        f"{summary_path.relative_to(repo_root)}: invalid kind {kind!r} (expected one of {sorted(VALID_KINDS)})"
+                        f"{readme_path.relative_to(repo_root)}: invalid kind {kind!r} (expected one of {sorted(VALID_KINDS)})"
                     )
                 date_val = str(fm.get("date", ""))
                 if not DATE_RE.match(date_val):
                     errors.append(
-                        f"{summary_path.relative_to(repo_root)}: invalid date {date_val!r} (expected YYYY-MM-DD)"
+                        f"{readme_path.relative_to(repo_root)}: invalid date {date_val!r} (expected YYYY-MM-DD)"
                     )
                 tags = fm.get("tags")
                 if not isinstance(tags, list) or len(tags) == 0:
                     errors.append(
-                        f"{summary_path.relative_to(repo_root)}: frontmatter 'tags' must be a non-empty list"
+                        f"{readme_path.relative_to(repo_root)}: frontmatter 'tags' must be a non-empty list"
                     )
-
                 if (
                     kind == "docker_testbed"
                     and not (artifacts_dir / "runtime.json").is_file()
@@ -213,7 +236,7 @@ def lint_research(repo_root: Path) -> list[str]:
                         f"{run_dir.relative_to(repo_root)}: docker_testbed run missing artifacts/runtime.json"
                     )
                 if (
-                    kind in {"tlc", "lean4"}
+                    kind in {"tlc", "lean4", "foundry"}
                     and not (artifacts_dir / "witness.json").is_file()
                 ):
                     errors.append(
@@ -248,8 +271,6 @@ def lint_research(repo_root: Path) -> list[str]:
 
     # 3. Validate all wikilinks and relative markdown links in research/**/*.md
     for md_file in sorted(research_dir.rglob("*.md")):
-        if "work" in md_file.relative_to(research_dir).parts:
-            continue
         cleaned = strip_code(md_file.read_text(encoding="utf-8"))
         rel_md = md_file.relative_to(repo_root)
 
