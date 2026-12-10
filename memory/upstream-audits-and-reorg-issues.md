@@ -30,4 +30,4 @@ Upstream engineering history confirms that Hyperlane has encountered real reorg 
 
 ## Research Implication
 
-Because third-party audits stop at single-chain contract semantics and upstream fixes treat reorgs as operational parameter tuning or post-incident manual blocks, the cross-layer boundary across off-chain agents, stateless ISMs, and heterogeneous finality remains formally unverified—directly motivating [[phantom-execution-reorg-asymmetry]], [[reorg-halt-liveness-accountability]], and no-ZK `Relayer + ISM` mitigation analysis tracked in [[index]].
+Because third-party audits stop at single-chain contract semantics and upstream fixes treat reorgs as operational parameter tuning or post-incident manual blocks, the cross-layer boundary across off-chain agents, stateless ISMs, and heterogeneous finality remains unverified upstream—directly motivating [[reorg-finality-asymmetry]], [[relayer-ism-no-zk-defenses]], and the open questions in [[index]].
