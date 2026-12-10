@@ -6,8 +6,6 @@ Start from [memory/index.md](memory/index.md) to orient on verified insights, pr
 
 Use `main` as a clean monorepo starter and isolate exploratory work on `exp/YYYY-MM-DD/<slug>` git branches; combine `testbed/` (at most one active testbed per branch), `specs/`, `proofs/`, and `traces/` as needed.
 
-Treat [docs/proposal/](docs/proposal/README.md) as macro, forward-looking design proposals rather than live documentation.
-
 ## Verification Baselines
 
 - **Docker testbed**: Keep host ports bound dynamically to `127.0.0.1:0` (query via `docker compose -f testbed/docker-compose.yml port`), keep container-internal RPC addresses fixed (`http://eth-pos:8545`, `http://cosmos-pbft:26657`), and run chain CLIs inside containers via `docker compose -f testbed/docker-compose.yml exec -T`.
