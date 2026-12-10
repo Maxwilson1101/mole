@@ -1,22 +1,17 @@
 # Memory Index
 
-Map of content for verified protocol insights, engineering lessons, preserved experiment branches, and remaining open research questions. Verified notes under `protocol/` and `engineering/` cite preserved git branches and pinned `vendor/` sources.
+Map of content for problem-space exploration: verified protocol insights, falsified directions, preserved experiment branches, and remaining open research questions. Verified notes under `memory/` cite preserved git branches and pinned `vendor/` sources.
 
 ## Verified Protocol Insights
 
-- [[protocol/phantom-execution-reorg-asymmetry]] - Empirical, bounded-model, and unbounded-proof characterization of `Eth -> Cosmos` phantom execution under `reorgPeriod < reorgDepth`, plus the monotonic finalized-floor requirement.
-- [[protocol/reorg-halt-liveness-accountability]] - Unbounded Accountability vs. Liveness dichotomy on reorged checkpoint indices and Hyperlane v4's two `reorg_halt` code paths.
-
-## Engineering and Testbed Lessons
-
-- [[engineering/testbed-and-formal-baselines]] - Live Hyperlane v4 container wiring, Smart Casual non-deterministic `TraceSpec.tla` trace validation, and Lean 4 `MoleCore` / `checkmole` non-vacuity conventions.
+- [[phantom-execution-reorg-asymmetry]] - Empirical, bounded-model, and unbounded-proof characterization of `Eth -> Cosmos` phantom execution under `reorgPeriod < reorgDepth`, plus the monotonic finalized-floor requirement.
+- [[reorg-halt-liveness-accountability]] - Unbounded Accountability vs. Liveness dichotomy on reorged checkpoint indices and Hyperlane v4's two `reorg_halt` code paths.
 
 ## Preserved Branches
 
 | Branch | Commit | Scope | Key Finding | Related Memory |
 | --- | --- | --- | --- | --- |
-| `exp/2026-12-10/reorg-baselines` | `348c01c` | `testbed` + `specs` + `proofs` | Live `Eth -> Cosmos` phantom mint (`+777777` retained after `anvil_reorg(depth=4)`), 6-event `TraceSpec.tla` alignment, BFS refutations for `NoPhantomDelivery` and dual-path `reorg_halt`, guarded BFS + mutation check, and unbounded Lean 4 proofs (`checkmole` 3-axiom clean). | [[protocol/phantom-execution-reorg-asymmetry]], [[protocol/reorg-halt-liveness-accountability]] |
-| `smoke` | `5cf4ba4` | `testbed` | Zero-fault bidirectional (`Eth <-> Cosmos`) delivery smoke test for verifying testbed wiring. | [[engineering/testbed-and-formal-baselines]] |
+| `exp/2026-12-10/reorg-baselines` | `348c01c` | `testbed` + `specs` + `proofs` | Live `Eth -> Cosmos` phantom mint (`+777777` retained after `anvil_reorg(depth=4)`), 6-event `TraceSpec.tla` alignment, BFS refutations for `NoPhantomDelivery` and dual-path `reorg_halt`, guarded BFS + mutation check, and unbounded Lean 4 proofs (`checkmole` 3-axiom clean). | [[phantom-execution-reorg-asymmetry]], [[reorg-halt-liveness-accountability]] |
 
 ## Open Questions
 

@@ -27,20 +27,15 @@ def resolve_wikilink(memory_dir: Path, raw_target: str) -> tuple[Path | None, st
     target = raw_target.split("|", 1)[0].split("#", 1)[0].strip()
     if not target:
         return None, "empty wikilink target"
-    if target.startswith(("runs/", "memory/")):
+    if "/" in target or "\\" in target:
         return (
             None,
-            f"obsolete prefix in [[{raw_target}]]; anchor wikilinks directly under memory/ (e.g., [[index]], [[protocol/<slug>]], [[engineering/<slug>]])",
+            f"prefixed wikilink [[{raw_target}]] is disallowed; use flat [[index]] or [[<slug>]] directly under memory/",
         )
     if target in {"index", "index.md"}:
         return memory_dir / "index.md", None
-    if target.startswith(("protocol/", "engineering/")):
-        rel = target if target.endswith(".md") else f"{target}.md"
-        return memory_dir / rel, None
-    return (
-        None,
-        f"wikilink [[{raw_target}]] must use [[index]], [[protocol/<slug>]], or [[engineering/<slug>]]",
-    )
+    rel = target if target.endswith(".md") else f"{target}.md"
+    return memory_dir / rel, None
 
 
 def check_md_link(md_file: Path, raw_link: str) -> str | None:
@@ -78,6 +73,12 @@ def lint_memory(repo_root: Path) -> list[str]:
         errors.append("Missing memory/index.md")
         return errors
 
+    for entry in sorted(memory_dir.iterdir()):
+        if entry.is_dir():
+            errors.append(
+                f"memory/: unexpected subdirectory '{entry.name}/'; keep memory/ flat (memory/<slug>.md)"
+            )
+
     md_files = sorted(memory_dir.rglob("*.md"))
     for md_file in md_files:
         rel = md_file.relative_to(repo_root)
@@ -103,16 +104,11 @@ def lint_memory(repo_root: Path) -> list[str]:
         if err is None and resolved is not None:
             indexed_targets.add(resolved.resolve())
 
-    for sub in ("protocol", "engineering"):
-        sub_dir = memory_dir / sub
-        if not sub_dir.is_dir():
+    for note in sorted(memory_dir.glob("*.md")):
+        if note.name == "index.md":
             continue
-        for note in sorted(sub_dir.glob("*.md")):
-            if note.resolve() not in indexed_targets:
-                rel_note = note.relative_to(memory_dir).with_suffix("")
-                errors.append(
-                    f"memory/index.md: unindexed memory note [[{rel_note.as_posix()}]]"
-                )
+        if note.resolve() not in indexed_targets:
+            errors.append(f"memory/index.md: unindexed memory note [[{note.stem}]]")
 
     return errors
 

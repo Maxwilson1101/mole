@@ -2,7 +2,7 @@
 
 ## Verified Mechanism
 
-When an origin chain has probabilistic or delayed finality (Ethereum PoS) and the destination chain has instant, irreversible finality (Cosmos / CometBFT), Hyperlane's default Multisig ISMs ([merkle_root_multisig.go](../../vendor/hyperlane-cosmos/x/core/01_interchain_security/types/merkle_root_multisig.go#L23-L36), [AbstractMultisigIsm.sol](../../vendor/hyperlane-monorepo/solidity/contracts/isms/multisig/AbstractMultisigIsm.sol#L95-L123)) verify only a stateless threshold of validator signatures over a checkpoint root or message ID without checking origin canonical finality. Whenever `reorgPeriod < reorgDepth`, validators can sign an unfinalized origin checkpoint, the relayer delivers it irreversibly on Cosmos, and a subsequent origin PoS reorg erases the dispatch transaction, leaving unbacked synthetic assets permanently minted on Cosmos.
+When an origin chain has probabilistic or delayed finality (Ethereum PoS) and the destination chain has instant, irreversible finality (Cosmos / CometBFT), Hyperlane's default Multisig ISMs ([merkle_root_multisig.go](../vendor/hyperlane-cosmos/x/core/01_interchain_security/types/merkle_root_multisig.go#L23-L36), [AbstractMultisigIsm.sol](../vendor/hyperlane-monorepo/solidity/contracts/isms/multisig/AbstractMultisigIsm.sol#L95-L123)) verify only a stateless threshold of validator signatures over a checkpoint root or message ID without checking origin canonical finality. Whenever `reorgPeriod < reorgDepth`, validators can sign an unfinalized origin checkpoint, the relayer delivers it irreversibly on Cosmos, and a subsequent origin PoS reorg erases the dispatch transaction, leaving unbacked synthetic assets permanently minted on Cosmos.
 
 ## Evidence Across All Three Tiers
 
