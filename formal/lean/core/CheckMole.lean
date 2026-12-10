@@ -3,7 +3,7 @@ import Lean
 /-!
 # CheckMole: Reproducible Kernel-Level Verifier for Mole Lean 4 Runs
 
-Compiled executable (`lake build checkmole`) run by `.agents/skills/lean4-verify/scripts/run_lean.py`:
+Compiled executable (`lake build checkmole`) run by per-run Lean Makefiles and audited by `.agents/skills/lean4-verify/scripts/audit_lean.py`:
 
   checkmole <ModuleName> [--no-witness-check]
 
@@ -160,6 +160,9 @@ unsafe def runCheck (modStr : String) (requireWitness : Bool) : IO UInt32 := do
       for c in d.constants do
         if reservedRoot.isPrefixOf c.name then
           return ← emitReject modStr "reserved-name" s!"{m} declares reserved name {c.name}"
+        let isCompilerUnsafeRec := match c.name with | .str _ "_unsafe_rec" => true | _ => false
+        if !isCompilerUnsafeRec && ((c matches .opaqueInfo _) || c.isPartial || c.isUnsafe) then
+          return ← emitReject modStr "unsafe-or-partial" s!"{m} declares unsafe, partial, or opaque constant {c.name}"
         if let some l := baseKernel.find? c.name then
           if sameTheorem c l then
             continue
@@ -175,7 +178,7 @@ unsafe def runCheck (modStr : String) (requireWitness : Bool) : IO UInt32 := do
   let checked (n : Name) : Option ConstantInfo := do
     let ci ← kenv.find? n
     if let some orig := projConsts[n]? then
-      if orig.isUnsafe || orig.isPartial then none else some ci
+      if orig.isUnsafe || orig.isPartial || (orig matches .opaqueInfo _) then none else some ci
     else
       some ci
 
