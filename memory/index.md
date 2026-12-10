@@ -6,6 +6,7 @@ Map of content for problem-space exploration: verified protocol insights, falsif
 
 - [[phantom-execution-reorg-asymmetry]] - Empirical, bounded-model, and unbounded-proof characterization of `Eth -> Cosmos` phantom execution under `reorgPeriod < reorgDepth`, plus the monotonic finalized-floor requirement.
 - [[reorg-halt-liveness-accountability]] - Unbounded Accountability vs. Liveness dichotomy on reorged checkpoint indices and Hyperlane v4's two `reorg_halt` code paths.
+- [[upstream-audits-and-reorg-issues]] - Survey of public third-party audits (Trail of Bits, ChainLight, Hacken, FYEO, Oak Security, Zellic) and upstream Hyperlane reorg issues/PRs showing off-chain agent audit gaps and sub-finality production `reorgPeriod` defaults.
 
 ## Preserved Branches
 
