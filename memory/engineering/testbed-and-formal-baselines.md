@@ -4,7 +4,7 @@ Verified operational lessons distilled from the initial empirical, TLC, and Lean
 
 ## Docker Testbed Isolation
 
-- Branches `smoke` (`TBD`) and `exp/2026-12-10/reorg-baselines` (`TBD`) confirmed clean bidirectional (`Eth <-> Cosmos`) delivery and controlled `anvil_reorg` fault injection on pinned `hyperlane-monorepo@agents-v4.0.0` and `hyperlane-cosmos@v1.1.0` containers using `testbed/docker-compose.yml` + `testbed/.env` with dynamic `127.0.0.1:0` loopback ports (`docker compose -f testbed/docker-compose.yml port`).
+- Branches `smoke` (`5cf4ba4`) and `exp/2026-12-10/reorg-baselines` (`348c01c`) confirmed clean bidirectional (`Eth <-> Cosmos`) delivery and controlled `anvil_reorg` fault injection on pinned `hyperlane-monorepo@agents-v4.0.0` and `hyperlane-cosmos@v1.1.0` containers using `testbed/docker-compose.yml` + `testbed/.env` with dynamic `127.0.0.1:0` loopback ports (`docker compose -f testbed/docker-compose.yml port`).
 - Keep container-internal RPC addresses fixed (`http://eth-pos:8545`, `http://cosmos-pbft:26657`) while executing `cast` and `hypd` inside running containers via native `docker compose -f testbed/docker-compose.yml exec -T eth-pos cast` / `exec -T cosmos-pbft hypd`.
 
 ## Smart Casual TLA+ Trace Alignment

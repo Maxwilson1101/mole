@@ -15,8 +15,8 @@ Map of content for verified protocol insights, engineering lessons, preserved ex
 
 | Branch | Commit | Scope | Key Finding | Related Memory |
 | --- | --- | --- | --- | --- |
-| `exp/2026-12-10/reorg-baselines` | `TBD` | `testbed` + `specs` + `proofs` | Live `Eth -> Cosmos` phantom mint (`+777777` retained after `anvil_reorg(depth=4)`), 6-event `TraceSpec.tla` alignment, BFS refutations for `NoPhantomDelivery` and dual-path `reorg_halt`, guarded BFS + mutation check, and unbounded Lean 4 proofs (`checkmole` 3-axiom clean). | [[protocol/phantom-execution-reorg-asymmetry]], [[protocol/reorg-halt-liveness-accountability]] |
-| `smoke` | `TBD` | `testbed` | Zero-fault bidirectional (`Eth <-> Cosmos`) delivery smoke test for verifying testbed wiring. | [[engineering/testbed-and-formal-baselines]] |
+| `exp/2026-12-10/reorg-baselines` | `348c01c` | `testbed` + `specs` + `proofs` | Live `Eth -> Cosmos` phantom mint (`+777777` retained after `anvil_reorg(depth=4)`), 6-event `TraceSpec.tla` alignment, BFS refutations for `NoPhantomDelivery` and dual-path `reorg_halt`, guarded BFS + mutation check, and unbounded Lean 4 proofs (`checkmole` 3-axiom clean). | [[protocol/phantom-execution-reorg-asymmetry]], [[protocol/reorg-halt-liveness-accountability]] |
+| `smoke` | `5cf4ba4` | `testbed` | Zero-fault bidirectional (`Eth <-> Cosmos`) delivery smoke test for verifying testbed wiring. | [[engineering/testbed-and-formal-baselines]] |
 
 ## Open Questions
 

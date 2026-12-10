@@ -9,7 +9,7 @@ Once a threshold of validators has signed a pre-reorg checkpoint digest `d1` at 
 
 ## Verified Evidence
 
-Preserved on branch `exp/2026-12-10/reorg-baselines` (`TBD`):
+Preserved on branch `exp/2026-12-10/reorg-baselines` (`348c01c`):
 
 - **Unbounded Proof** (`proofs/Experiments/ReorgBaselines.lean`): Proved `Experiments.ReorgBaselines.reorg_honest_equivocation_or_stall` over arbitrary finite `(V, t)` under `2 * t > |V| + |byzantine|` with an application-coupled non-vacuity witness on `Fin 3, t = 2, byzantine = {}`.
 - **Hyperlane v4 Implementation Paths (`reorg_halt`)**: In pinned `hyperlane-monorepo@agents-v4.0.0`, Hyperlane validators choose the halt side of the dichotomy via two concrete code paths in `submit.rs`:
